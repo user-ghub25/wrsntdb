@@ -1,0 +1,4201 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WR S&T Assets Dashboard</title>
+  <!-- <script src="data.js"></script>
+  <script src="blockData.js"></script>
+  <script src="lcData.js"></script>
+  <script src="rhoc.js"></script>
+  <script src="trackckt.js"></script> -->
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
+
+  <style>
+    :root {
+      --bg: #eef2f7;
+      --card: #ffffff;
+      --text: #111827;
+      --border: #e5e7eb;
+    }
+
+    body.dark {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #e5e7eb;
+      --border: #334155;
+    }
+
+    body {
+      margin: 0;
+      font-family: Segoe UI, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow-x: hidden;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    /* Header */
+    .header {
+      background: linear-gradient(90deg, #0f766e, #0ea5e9);
+      color: white;
+      text-align: center;
+      padding: 18px;
+      font-size: 24px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    /* Filter bar */
+    .filter-bar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: var(--card);
+      border-bottom: 1px solid #e5e7eb;
+      padding: 10px 18px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+      width: 100%;
+      box-sizing: border-box;
+    }
+
+
+
+    .filter-actions button {
+      min-width: 130px;
+    }
+
+
+    .filters {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      align-items: center;
+      padding: 6px 0;
+    }
+
+
+    .filters select {
+      width: 100%;
+      min-height: 36px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid #d1d5db;
+      font-size: 13px;
+      background: white;
+      box-sizing: border-box;
+    }
+
+
+    .filters select:focus {
+      outline: none;
+      border-color: #0ea5e9;
+      box-shadow: 0 0 0 2px rgba(14, 165, 233, 0.2);
+    }
+
+    /* Action button row */
+    .filter-actions {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      padding: 8px 0 4px;
+      flex-wrap: wrap;
+    }
+
+
+
+    /* Reset button */
+    .btn-reset {
+      min-height: 40px;
+      min-width: 140px;
+      padding: 8px 18px;
+      border-radius: 999px;
+      border: none;
+      background: linear-gradient(135deg, #ef4444, #dc2626);
+      color: #ffffff;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all .2s ease;
+      box-shadow: 0 4px 10px rgba(239, 68, 68, 0.35);
+    }
+
+    .btn-reset:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 14px rgba(239, 68, 68, 0.45);
+    }
+
+    .btn-reset:active {
+      transform: scale(0.96);
+    }
+
+    /* Clear charts button */
+    .btn-clear {
+      min-height: 40px;
+      min-width: 150px;
+      padding: 8px 18px;
+      border-radius: 999px;
+      border: none;
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      color: #ffffff;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all .2s ease;
+      box-shadow: 0 4px 10px rgba(234, 88, 12, 0.35);
+    }
+
+    .btn-clear:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 14px rgba(234, 88, 12, 0.45);
+    }
+
+    .btn-clear:active {
+      transform: scale(0.96);
+    }
+
+    .filter-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 8px 20px;
+    }
+
+    .chip {
+      background: #0ea5e9;
+      color: white;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+
+
+    .container {
+      width: 100%;
+      padding: 20px 30px;
+    }
+
+    button[title],
+    .dark-toggle[title] {
+      position: relative;
+    }
+
+
+    /* Dark mode button */
+    .btn-dark {
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      color: rgb(80, 55, 55);
+      border: none;
+      font-weight: 600;
+      transition: all .2s ease;
+      box-shadow: 0 4px 10px rgba(99, 102, 241, 0.35);
+    }
+
+    .btn-dark:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 14px rgba(99, 102, 241, 0.45);
+    }
+
+    .btn-dark:active {
+      transform: scale(0.96);
+    }
+
+    .dark-toggle {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      justify-content: center;
+    }
+
+    .dark-toggle input {
+      display: none;
+    }
+
+    .slider {
+      width: 42px;
+      height: 22px;
+      background: #cbd5f5;
+      border-radius: 999px;
+      position: relative;
+      cursor: pointer;
+      transition: .3s;
+    }
+
+    .slider::before {
+      content: "";
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      background: white;
+      border-radius: 50%;
+      top: 2px;
+      left: 3px;
+      transition: .3s;
+    }
+
+    .dark-toggle input:checked+.slider {
+      background: #6366f1;
+    }
+
+    .dark-toggle input:checked+.slider::before {
+      transform: translateX(20px);
+    }
+
+    .toggle-label {
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    @media (max-width:1000px) {
+      .filters {
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      }
+    }
+
+    @media (max-width:600px) {
+      .filters {
+        grid-template-columns: 1fr;
+      }
+
+      .filter-actions {
+        flex-direction: column;
+        align-items: center;
+      }
+    }
+
+
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    /* Export button */
+    .btn-export {
+      padding: 8px 14px;
+      border: none;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      color: white;
+      font-weight: 600;
+      cursor: pointer;
+      transition: .2s;
+      box-shadow: 0 4px 10px rgba(34, 197, 94, 0.35);
+    }
+
+    .btn-export:hover {
+      transform: translateY(-1px);
+    }
+
+    /* Print button */
+    .btn-print {
+      padding: 8px 14px;
+      border: none;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #3b82f6, #2563eb);
+      color: white;
+      font-weight: 600;
+      cursor: pointer;
+      transition: .2s;
+      box-shadow: 0 4px 10px rgba(59, 130, 246, 0.35);
+    }
+
+    .btn-print:hover {
+      transform: translateY(-1px);
+    }
+
+    /* KPI row */
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .kpi {
+      padding: 18px;
+      border-radius: 14px;
+      color: white;
+      font-weight: 600;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, .12);
+      text-align: center;
+    }
+
+    .kpi .value {
+      font-size: 28px;
+      margin-top: 6px;
+    }
+
+    .k1 {
+      background: linear-gradient(90deg, #facc15, #f97316);
+    }
+
+    .k2 {
+      background: linear-gradient(90deg, #fb7185, #ef4444);
+    }
+
+    .k3 {
+      background: linear-gradient(90deg, #bef264, #84cc16);
+    }
+
+    .k4 {
+      background: linear-gradient(90deg, #67e8f9, #0ea5e9);
+    }
+
+    .k5 {
+      background: linear-gradient(90deg, #d8b4fe, #8b5cf6);
+    }
+
+    /* Section */
+    .section {
+      background: var(--card);
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, .08);
+      border: 1px solid var(--border);
+    }
+
+    .section-title {
+      text-align: center;
+      margin-bottom: 20px;
+      font-weight: 600;
+    }
+
+    /* Charts */
+    .chart-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 20px;
+    }
+
+    @media (max-width:1200px) {
+      .chart-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width:600px) {
+      .chart-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Tablets */
+    @media (max-width: 1024px) {
+      .filters {
+        grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      }
+    }
+
+    /* Mobiles */
+    @media (max-width: 600px) {
+      .filters {
+        grid-template-columns: 1fr;
+      }
+    }
+
+
+    .chart-card {
+      background: var(--card);
+      padding: 0 15px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, .05);
+      text-align: center;
+      min-height: 400px;
+    }
+
+    .block-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+
+    @media (max-width:1000px) {
+      .block-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width:600px) {
+      .block-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Modal */
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      /* higher than sticky header */
+    }
+
+    .modal.active {
+      display: flex;
+    }
+
+    .modal-box {
+      background: var(--card);
+      padding: 20px;
+      border-radius: 14px;
+      width: 95%;
+      max-width: 1100px;
+      /* increase width */
+      max-height: 85vh;
+      /* keep vertical scroll */
+      overflow: auto;
+    }
+
+    .modal-filter-summary{
+  margin:10px 0 15px 0;
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+}
+
+.modal-filter-chip{
+  background:#0ea5e9;
+  color:white;
+  padding:4px 10px;
+  border-radius:20px;
+  font-size:12px;
+  font-weight:600;
+}
+
+body.dark .modal-filter-chip{
+  background:#6366f1;
+}
+
+
+    .close {
+      float: right;
+      background: #ef4444;
+      color: white;
+      border: none;
+      padding: 6px 10px;
+      border-radius: 6px;
+    }
+
+
+    th {
+      position: sticky;
+      top: 0;
+      background: #0ea5e9;
+      color: white;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    th,
+    td {
+      padding: 9px;
+      border-bottom: 1px solid #e5e7eb;
+      text-align: center;
+    }
+
+    th {
+      background: linear-gradient(90deg, #0284c7, #0369a1);
+      color: white;
+    }
+
+    tbody tr:nth-child(even) {
+      background: #f1f5f9;
+    }
+
+    tbody tr:hover {
+      background: #dbeafe;
+      cursor: pointer;
+    }
+
+    /* Gradient rows based on rank */
+    tbody tr.rank-1 td:nth-child(3) {
+      background: #0f766e;
+      color: white;
+    }
+
+    tbody tr.rank-2 td:nth-child(3) {
+      background: #0d9488;
+      color: white;
+    }
+
+    tbody tr.rank-3 td:nth-child(3) {
+      background: #14b8a6;
+      color: white;
+    }
+
+    tbody tr.rank-4 td:nth-child(3) {
+      background: #2dd4bf;
+    }
+
+    tbody tr.rank-5 td:nth-child(3) {
+      background: #5eead4;
+    }
+
+    tbody tr.rank-6 td:nth-child(3) {
+      background: #99f6e4;
+    }
+
+    tbody tr.rank-7 td:nth-child(3) {
+      background: #ccfbf1;
+    }
+
+    tbody tr.total-row {
+      background: #0369a1 !important;
+      color: white;
+      font-weight: bold;
+    }
+
+    tbody tr td:nth-child(3) {
+      transition: 0.3s ease;
+      font-weight: 600;
+    }
+
+    tbody tr.rank-1 td:nth-child(3),
+    tbody tr.rank-2 td:nth-child(3),
+    tbody tr.rank-3 td:nth-child(3),
+    tbody tr.rank-4 td:nth-child(3),
+    tbody tr.rank-5 td:nth-child(3),
+    tbody tr.rank-6 td:nth-child(3),
+    tbody tr.rank-7 td:nth-child(3) {
+      border-radius: 6px;
+    }
+
+    .floating-reset {
+      position: fixed;
+      /* top:10px; */
+      bottom: 10px;
+      left: 10px;
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      border: none;
+      background: linear-gradient(135deg, #ef4444, #dc2626);
+      color: white;
+      font-size: 22px;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+      z-index: 1000;
+      transition: .2s;
+    }
+
+    .floating-reset:hover {
+      transform: scale(1.1);
+    }
+
+    .tabs {
+      display: flex;
+      gap: 30px;
+      justify-content: center;
+      background: #f3f4f6;
+      padding: 10px 0;
+      border-bottom: 1px solid #e5e7eb;
+    }
+
+    .tab {
+      font-weight: 600;
+      color: #374151;
+      cursor: pointer;
+      padding: 6px 10px;
+      border-bottom: 3px solid transparent;
+    }
+
+    .tab.active {
+      color: #0ea5e9;
+      border-bottom: 3px solid #0ea5e9;
+    }
+
+    .page {
+      display: none;
+    }
+
+    .page.active {
+      display: block;
+    }
+
+    .chart-grid {
+      display: grid;
+      gap: 20px;
+      margin-bottom: 25px;
+    }
+
+    /* First row: 3 equal charts */
+    .row-3 {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    /* Second row: 4 equal charts */
+    .row-4 {
+      grid-template-columns: repeat(4, 1fr);
+    }
+
+    .chartAsset-card {
+      background: white;
+      padding: 15px;
+      border-radius: 14px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+      display: flex;
+      flex-direction: column;
+      height: auto !important;
+      min-height: 400px;
+      overflow: hidden;
+      /* prevents overflow */
+      transition: all .3s ease;
+      background: var(--card);
+    }
+
+    .chartAsset-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.15);
+    }
+
+    .chart-card h4 {
+      text-align: left;
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      padding-left: 6px;
+      color: #1f2937;
+    }
+
+
+    .chartAsset-card canvas {
+      width: 100% !important;
+      height: 260px !important;
+      max-height: 260px;
+    }
+
+    .chart-grid.three-col {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+      align-items: stretch;
+    }
+
+    @media(max-width:900px) {
+      .chart-grid.three-col {
+        grid-template-columns: 1fr;
+      }
+    }
+
+
+    .section-title {
+      margin: 30px 10px 15px 10px;
+      position: relative;
+      font-size: 16px;
+      font-weight: 600;
+      color: #0f766e;
+      letter-spacing: 0.5px;
+      display: flex;
+      align-items: center;
+    }
+
+    .section-title span {
+      padding-right: 15px;
+      background: #eef2f7;
+      z-index: 2;
+    }
+
+    .section-title::after {
+      content: "";
+      flex: 1;
+      height: 2px;
+      background: linear-gradient(90deg,
+          rgba(15, 118, 110, 0.4),
+          rgba(14, 165, 233, 0.6));
+      margin-left: 10px;
+      border-radius: 2px;
+      animation: dividerGlow 2s ease-in-out infinite alternate;
+    }
+
+    @keyframes dividerGlow {
+      from {
+        opacity: 0.6;
+      }
+
+      to {
+        opacity: 1;
+      }
+    }
+
+
+    /* Asset population tab charts dropdown */
+    select {
+      padding: 8px 12px;
+      border-radius: 20px;
+      border: 1px solid #ccc;
+    }
+
+
+    /* KPI CONTAINER */
+    .kpi-container {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px;
+      padding: 18px 20px;
+      background: #f8fafc;
+    }
+
+    /* KPI CARD */
+    .kpi-card {
+      border-radius: 16px;
+      padding: 18px;
+      color: white;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+      transition: all .3s ease;
+      position: relative;
+      overflow: hidden;
+      text-align: center;
+    }
+
+    .kpi-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 14px 28px rgba(0, 0, 0, 0.25);
+    }
+
+    .kpi-label {
+      font-size: 13px;
+      opacity: 0.9;
+      margin-bottom: 8px;
+      letter-spacing: .5px;
+    }
+
+    .kpi-value {
+      font-size: 28px;
+      font-weight: 700;
+    }
+
+    /* Individual Gradients */
+    .kpi-tracks {
+      background: linear-gradient(135deg, #0ea5e9, #0369a1);
+    }
+
+    .kpi-points {
+      background: linear-gradient(135deg, #8b5cf6, #6d28d9);
+    }
+
+    .kpi-ips {
+      background: linear-gradient(135deg, #f97316, #ea580c);
+    }
+
+    .kpi-ufsbi {
+      background: linear-gradient(135deg, #22c55e, #15803d);
+    }
+
+    .kpi-elb {
+      background: linear-gradient(135deg, #ef4444, #b91c1c);
+    }
+
+
+    .filter-summary {
+      text-align: center;
+      font-size: 13px;
+      padding: 6px;
+      background: #e0f2fe;
+      color: #0369a1;
+      font-weight: 600;
+    }
+
+
+    @media(max-width:768px) {
+
+      .chartAsset-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .kpi-container {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .kpi-value {
+        font-size: 22px;
+      }
+    }
+
+    @media(max-width:768px) {
+
+      .chart-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .kpi-container {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .kpi-value {
+        font-size: 22px;
+      }
+    }
+
+
+    /* Shared Ranking Table Theme */
+
+/* Shared Ranking Theme for Subtype Tables */
+
+.subtype-table tr.rank-1 td:last-child {
+  background: #0f766e;
+  color: white;
+}
+
+.subtype-table tr.rank-2 td:last-child {
+  background: #0d9488;
+  color: white;
+}
+
+.subtype-table tr.rank-3 td:last-child {
+  background: #14b8a6;
+}
+
+.subtype-table tr.rank-4 td:last-child {
+  background: #5eead4;
+}
+
+.subtype-table tr.rank-5 td:last-child {
+  background: #ccfbf1;
+}
+
+.subtype-table td:last-child {
+  font-weight: 600;
+  border-radius: 6px;
+  transition: 0.3s ease;
+}
+  </style>
+</head>
+
+<body>
+  <div class="header">
+    Dashboard for Signaling Assets in Western Railway
+  </div>
+
+  <div class="tabs">
+    <div class="tab" onclick="switchTab('station',event)">Stations at a glance</div>
+    <div class="tab" onclick="switchTab('block',event)">Block Section</div>
+    <div class="tab" onclick="switchTab('lc',event)">LC Gates</div>
+    <div class="tab" onclick="switchTab('rhoc',event)">RH & OC</div>
+    <div class="tab" onclick="switchTab('assets',event)">Assets population</div>
+  </div>
+
+  <!-- STATION FILTERS -->
+  <div class="filter-bar page active" id="stationFilters">
+
+    <div class="filters">
+      <select id="division"></select>
+      <select id="section"></select>
+      <select id="route"></select>
+      <select id="installation"></select>
+      <select id="hdn"></select>
+      <select id="state"></select>
+      <select id="sigroutes"></select>
+    </div>
+
+    <div class="filter-actions">
+      <button class="btn-reset" onclick="resetFilters()">⟲ Reset dropdowns</button>
+      <button class="btn-clear" onclick="clearChartFilters()">✖ Clear Charts filters</button>
+
+      <label class="dark-toggle">
+        <input type="checkbox" id="darkSwitch" onchange="toggleDark()">
+        <span class="slider"></span>
+        <span class="toggle-label">Dark</span>
+      </label>
+    </div>
+
+  </div>
+
+
+  <!-- BLOCK FILTERS -->
+  <div class="filter-bar page" id="blockFilters">
+
+    <div class="filters">
+      <select id="b_division"></select>
+      <select id="b_section"></select>
+      <select id="b_route"></select>
+    </div>
+
+    <div class="filter-actions">
+      <button class="btn-reset" onclick="resetFilters()">⟲ Reset</button>
+      <button class="btn-clear" onclick="clearChartFilters()">✖ Clear Charts</button>
+
+      <label class="dark-toggle">
+        <input type="checkbox" onchange="toggleDark()">
+        <span class="slider"></span>
+        <span class="toggle-label">Dark</span>
+      </label>
+    </div>
+
+  </div>
+
+  <!-- LC FILTERS -->
+  <div class="filter-bar page" id="lcFilters">
+    <div class="filters">
+      <select id="l_division"></select>
+      <select id="l_section"></select>
+      <select id="l_route"></select>
+    </div>
+
+    <div class="filter-actions">
+      <button class="btn-reset" onclick="resetFilters()">⟲ Reset</button>
+      <button class="btn-clear" onclick="clearChartFilters()">✖ Clear Charts</button>
+
+      <label class="dark-toggle">
+        <input type="checkbox" onchange="toggleDark()">
+        <span class="slider"></span>
+        <span class="toggle-label">Dark</span>
+      </label>
+    </div>
+  </div>
+
+ <!-- RHOC FILTERS -->
+<div class="filter-bar page" id="rhocFilters">
+  <div class="filters">
+    <select id="r_division"></select>
+    <select id="r_section"></select>
+    <select id="r_route"></select>
+    <select id="r_type"></select>
+  </div>
+
+  <div class="filter-actions">
+    <button class="btn-reset" onclick="resetFilters()">⟲ Reset</button>
+    <button class="btn-clear" onclick="clearChartFilters()">✖ Clear Charts</button>
+
+    <label class="dark-toggle">
+      <input type="checkbox" onchange="toggleDark()">
+      <span class="slider"></span>
+      <span class="toggle-label">Dark</span>
+    </label>
+  </div>
+</div>
+
+
+<!-- ASSETS FILTERS -->
+<div class="filter-bar page" id="assetFilters">
+  <div class="filters">
+    <select id="a_division"></select>
+    <select id="a_section"></select>
+  </div>
+
+  <div class="filter-actions">
+    <button class="btn-reset" onclick="resetFilters()">⟲ Reset Dropdowns</button>
+    <button class="btn-clear" onclick="clearChartFilters()">✖ Clear Charts Filters</button>
+    <label class="dark-toggle">
+      <input type="checkbox" onchange="toggleDark()">
+      <span class="slider"></span>
+      <span class="toggle-label">Dark</span>
+    </label>
+  </div>
+</div>
+  <!-- </div> -->
+
+  <div class="filter-chips" id="filterChips"></div>
+
+  <div class="container page active" id="stationPage">
+
+    <div class="kpis" id="kpis"></div>
+
+    <!-- Section 1 -->
+    <div class="section">
+      <h2 class="section-title">Classification of Stations</h2>
+      <div class="chart-grid" id="charts1"></div>
+    </div>
+
+    <!-- Section 2 -->
+    <div class="section">
+      <h2 class="section-title">Provision of Signalling Equipments at Station</h2>
+      <div class="chart-grid" id="charts2"></div>
+    </div>
+  </div>
+
+  <div class="container page" id="blockPage">
+    <div class="section">
+      <h2 class="section-title">Signaling Assets in Block Section</h2>
+      <div class="block-grid" id="blockCharts"></div>
+    </div>
+
+  </div>
+
+  <div class="container page" id="lcPage">
+    <div class="section">
+      <h2 class="section-title">LC Gates</h2>
+      <div class="chart-grid" id="lcCharts"></div>
+    </div>
+  </div>
+
+  <div class="container page" id="rhocPage">
+    <div class="section">
+      <h2 class="section-title">Auto Huts and Object Controllers</h2>
+      <div class="chart-grid" id="rhocCharts"></div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+     ASSETS PAGE
+========================================================= -->
+  <div class="container page" id="assetsPage">
+    <!-- <div class="filters">
+      <select id="a_division"></select>
+      <select id="a_section"></select>
+      <button class="btn-reset" onclick="resetFilters()">Reset</button>
+      <label class="dark-toggle">
+        <input type="checkbox" onchange="toggleDark()">
+        <span class="slider"></span>
+        <span class="toggle-label">Dark</span>
+      </label>
+    </div> -->
+
+    <div class="filter-summary" id="filterSummary"></div>
+
+
+    <div class="kpi-container" id="kpiContainer">
+      <div class="kpi-card kpi-tracks">
+        <div class="kpi-label">Total Tracks</div>
+        <div class="kpi-value" id="kpiTracks">0</div>
+      </div>
+
+      <div class="kpi-card kpi-points">
+        <div class="kpi-label">Interlocked Points</div>
+        <div class="kpi-value" id="kpiPoints">0</div>
+      </div>
+
+      <div class="kpi-card kpi-ips">
+        <div class="kpi-label">Total IPS</div>
+        <div class="kpi-value" id="kpiIPS">0</div>
+      </div>
+
+      <div class="kpi-card kpi-ufsbi">
+        <div class="kpi-label">Total UFSBI</div>
+        <div class="kpi-value" id="kpiUFSBI">0</div>
+      </div>
+
+      <div class="kpi-card kpi-elb">
+        <div class="kpi-label">Total ELB</div>
+        <div class="kpi-value" id="kpiELB">0</div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div id="coreSection" class="section-title">
+        <span>Core Signalling Assets</span>
+      </div>
+
+      <!-- ===== Row 1 ===== -->
+      <div class="chart-grid row-3">
+
+        <!-- Installations -->
+        <div class="chartAsset-card">
+          <h4 style="margin:0;">Installations</h4>
+          <canvas id="a_c1"></canvas>
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>Sr</th>
+                  <th>Installation</th>
+                  <th>Population</th>
+                </tr>
+              </thead>
+              <tbody id="table_c1"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Track circuits -->
+        <div class="chartAsset-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <h4 style="margin:0;">Track Circuits</h4>
+            <select id="trackSource" onchange="updateCharts()">
+              <option value="All">All</option>
+              <option value="Station">Station</option>
+              <option value="Block Section">Block Section</option>
+            </select>
+          </div>
+          <canvas id="a_c2"></canvas>
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>Sr</th>
+                  <th>Track Type</th>
+                  <th>Total Tracks</th>
+                </tr>
+              </thead>
+              <tbody id="table_c2" class="subtype-table"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- IPS -->
+        <div class="chartAsset-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <h4 style="margin:0;">IPS</h4>
+            <select id="ipsSource" onchange="updateCharts()">
+              <option value="All">All</option>
+              <option value="Station">Station</option>
+              <option value="Block Section">Block Section</option>
+              <option value="LC Gates">LC Gates</option>
+              <option value="RH & OC">RH & OC</option>
+            </select>
+          </div>
+          <canvas id="a_c3"></canvas>
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>Sr</th>
+                  <th>IPS Type</th>
+                  <th>Population</th>
+                </tr>
+              </thead>
+              <tbody id="table_c3" class="rank-table"></tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+
+
+
+      <div id="fieldSection" class="section-title">
+        <span>Outdoor & Block Equipments</span>
+      </div>
+
+      <div class="chart-grid three-col">
+
+        <div class="chartAsset-card">
+          <h4>Interlocked Points</h4>
+          <canvas id="a_c8"></canvas>
+        </div>
+
+        <div class="chartAsset-card">
+          <h4>UFSBI</h4>
+          <canvas id="a_c9"></canvas>
+        </div>
+
+        <div class="chartAsset-card">
+          <h4>ELB</h4>
+          <canvas id="a_c10"></canvas>
+        </div>
+
+      </div>
+
+
+      <!-- ===== Row 3 ===== -->
+
+      <div id="monitorSection" class="section-title">
+        <span>Monitoring & Detection Systems</span>
+      </div>
+
+      <div class="chart-grid row-4">
+
+        <!-- Datalogger -->
+        <div class="chartAsset-card">
+          <div style="display:flex;justify-content:space-between;">
+            <h4 style="margin:0;">Datalogger</h4>
+            <select id="dlSource" onchange="drawDataloggerChart()">
+              <option value="All">All</option>
+              <option value="Station">Station</option>
+              <option value="Block Section">Block Section</option>
+              <option value="LC Gates">LC Gates</option>
+              <option value="RH & OC">RH & OC</option>
+            </select>
+          </div>
+          <canvas id="a_c4"></canvas>
+        </div>
+
+        <!-- AFDAS -->
+        <div class="chartAsset-card">
+          <div style="display:flex;justify-content:space-between;">
+            <h4 style="margin:0;">AFDAS</h4>
+            <select id="afdasSource" onchange="drawAFDASChart()">
+              <option value="All">All</option>
+              <option value="Station">Station</option>
+              <option value="Block Section">Block Section</option>
+              <option value="LC Gates">LC Gates</option>
+              <option value="RH & OC">RH & OC</option>
+            </select>
+          </div>
+          <canvas id="a_c5"></canvas>
+        </div>
+
+        <!-- ELD -->
+        <div class="chartAsset-card">
+          <div style="display:flex;justify-content:space-between;">
+            <h4 style="margin:0;">ELD</h4>
+            <select id="eldSource" onchange="drawELDChart()">
+              <option value="All">All</option>
+              <option value="Station">Station</option>
+              <option value="Block Section">Block Section</option>
+              <option value="LC Gates">LC Gates</option>
+              <option value="RH & OC">RH & OC</option>
+            </select>
+          </div>
+          <canvas id="a_c6"></canvas>
+        </div>
+
+        <!-- FAS -->
+        <div class="chartAsset-card">
+          <div style="display:flex;justify-content:space-between;">
+            <h4 style="margin:0;">FAS</h4>
+            <select id="fasSource" onchange="drawFASChart()">
+              <option value="All">All</option>
+              <option value="Station">Station</option>
+              <option value="Block Section">Block Section</option>
+              <option value="LC Gates">LC Gates</option>
+              <option value="RH & OC">RH & OC</option>
+            </select>
+          </div>
+          <canvas id="a_c7"></canvas>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="modal">
+    <div class="modal-box">
+      <button class="close" onclick="closeModal()">Close</button>
+      <h3 id="modalTitle"></h3>
+      <div id="modalFilterSummary" class="modal-filter-summary"></div>
+
+      <div class="modal-actions">
+        <button class="btn-export" onclick="exportTable()">⬇ Export CSV</button>
+        <button class="btn-print" onclick="printTable()">🖨 Print</button>
+      </div>
+      <div class="table-container">
+        <table id="popupTable">
+          <thead>
+            <tr>
+              <th>Sr No</th>
+              <th>Division</th>
+              <th>Section</th>
+              <th>Station</th>
+              <th id="sliceHeader">Selected Slice</th>
+            </tr>
+          </thead>
+
+          <tbody id="modalBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+
+  <button class="floating-reset" onclick="resetFilters()" title="Reset all filters">
+    ⟲
+  </button>
+  <script>
+
+    function fillDropdown(id, field) {
+      const sel = document.getElementById(id);
+      const vals = [...new Set(rawData.map(d => d[field]))];
+
+      sel.innerHTML = `<option value="All">${id}</option>`;
+      vals.forEach(v => {
+        sel.innerHTML += `<option>${v}</option>`;
+      });
+    }
+    let activeFilters = {};
+    let clickTimer = null;
+    const doubleClickDelay = 250; // milliseconds
+    let charts = {};
+
+   // ===== Track Circuit Interaction State (Assets tab only) =====
+let selectedTrackType = null;
+let selectedTrackMake = null;
+let trackClickTimer = null;
+const trackDoubleClickDelay = 250;
+
+    const chartDefs1 = [
+      { id: "c1", title: "Installations at Stations", field: "Installation" },
+      { id: "c2", title: "STD of Interlocking", field: "STD_IL" },
+      { id: "c3", title: "HDN/HUN/OTHER Routes", field: "HDN_HUN" },
+      { id: "c4", title: "No. of Running Lines", field: "No_of_Lines" },
+      { id: "c5", title: "State", field: "State" },
+      { id: "c6", title: "Sig Routes classification", field: "RT" },
+      { id: "c7", title: "Instt Due for Replacement", field: "DUE_D" },
+      { id: "c8", title: "EI Sanctioned in PH", field: "EI_Sanction_PH" }
+    ];
+
+    const chartDefs2 = [
+      { id: "c9", title: "Provision of IPS at Installations", field: "IPS" },
+      { id: "c10", title: "Provision of Datalogger at Installations", field: "Datalogger" },
+      { id: "c11", title: "Provision of AC at Installations", field: "AC" },
+      { id: "c12", title: "Provision of ELD at Installations", field: "ELD" },
+      { id: "c13", title: "Provision of FAS at Installations", field: "FAS" },
+      { id: "c14", title: "Provision of AFDAS at Installations", field: "AFDAS" },
+      { id: "c15", title: "AFDAS (RDSO / Non-RDSO)", field: "AFDAS_RDSO" },
+      { id: "c16", title: "AFDAS (Aspirative / Non-Aspirative)", field: "AFDAS_Aspirative" }
+    ];
+
+    let currentTab = "station";
+
+    const blockChartDefs = [
+      { id: "b1", title: "Block Working (Block Sections)", field: "Block_working" },
+      { id: "b2", title: "Block Instruments", field: "Block_Instrument" },
+      { id: "b3", title: "Block Working (RKMs)", field: "Block_working" },
+      { id: "b4", title: "Total no. of IB Hut", field: "IB_Hut" },
+      { id: "b5", title: "IPS provided at IB hut", field: "IPS" },
+      { id: "b6", title: "Datalogger provided at IB Hut", field: "Datalogger" },
+      { id: "b7", title: "AFDAS provided at IB Hut", field: "AFDAS" },
+      { id: "b8", title: "ELD provided at IB Hut", field: "ELD" },
+      { id: "b9", title: "FAS provided at IB Hut", field: "FAS" }
+    ];
+
+    const lcChartDefs = [
+      { id: "l1", title: "Interlocking status of LC Gates", field: "Interlocked" },
+      { id: "l2", title: "Manning of LC Gates", field: "Manned" },
+      { id: "l3", title: "Classification of LC Gates as per ATVU", field: "ATVU_Class" },
+      { id: "l4", title: "WSL_OSL LC Gates", field: "WSL_OSL" },
+      { id: "l5", title: "Barrier Type on LC Gates", field: "Barrier" },
+      { id: "l6", title: "Sliding Boom at LC Gates", field: "Sliding_Boom" },
+      { id: "l7", title: "Camera provided at LC Gates", field: "Camera" },
+      { id: "l8", title: "Voice logging at LC Gates", field: "Voice logging facility" },
+      { id: "l9", title: "IPS on LC Gates", field: "IPS" },
+      { id: "l10", title: "Datalogger at LC Gates", field: "Datalogger" },
+      { id: "l11", title: "ELD at LC Gates", field: "ELD" },
+      { id: "l12", title: "Fuse alarm system at LC Gates", field: "FAS" }
+    ];
+
+    const rhocChartDefs = [
+      { id: "r1", title: "Division wise Huts in Automatic Section", field: "Division" },
+      { id: "r2", title: "Division wise Object Controllers", field: "Division" },
+      { id: "r3", title: "Provision of IPS at RH and OCs", field: "IPS" },
+      { id: "r4", title: "Provision of DTL/RTU at RH & OCs", field: "Datalogger" },
+      { id: "r5", title: "Provision of AFDAS at RH and OCs", field: "AFDAS" },
+      { id: "r6", title: "AFDAS (RDSO or Non RDSO)", field: "AFDAS_RDSO" },
+      { id: "r7", title: "AFDAS (Aspirative/Non Aspirative)", field: "AFDAS_Aspirative" },
+      { id: "r8", title: "Provision of ELD at RH and OCs", field: "ELD" },
+      { id: "r9", title: "Provision of FAS at RH and OCs", field: "FAS" },
+      { id: "r10", title: "Provision of EI at RHs", field: "EI" }
+    ];
+
+    const assetsChartDefs = [
+      { id: "a1", title: "Installations", type: "installation" },
+      { id: "a2", title: "Track Circuits", type: "track" },
+      { id: "a3", title: "IPS", type: "ips" },
+      { id: "a4", title: "Datalogger", type: "datalogger" },
+      { id: "a5", title: "ELD", type: "eld" },
+      { id: "a6", title: "AFDAS", type: "afdas" },
+      { id: "a7", title: "FAS", type: "fas" },
+      { id: "a8", title: "ELB", type: "elb" },
+      { id: "a9", title: "UFSBI", type: "ufsbi" }
+    ];
+
+
+const API_URL = "https://script.googleusercontent.com/macros/echo?user_content_key=AY5xjrQEZZDf9Vr0of15TXWf3bzsn6s_jlU5S20sdK_hpyNLtkZUI9S46BasjPZ3k6d2HOI7AmGi8awJteOxVE0iXERnM6ksQTRLNSug60ulINkWC6Mx9xy5psgY0n8mvJBHzuEAHJ3x-F0l7yJDaMipcLdrHR0--ccld4NUdxUXnyqANoEEozUzX555dWrGifM37NrRqvbzdzkMWKYzYR5eUvFT82u6tZ5cNfpj4hSTjne_y358225FiGVXhWEtceFqEcs6tKdRITnAMzz19K3RdEfvYsKJ5Q&lib=MkzHdrtuPraAgvr1Ox13gq44pNs2vI3IF";
+
+async function loadAllData() {
+
+  const res = await fetch(API_URL);
+  const json = await res.json();
+
+  window.rawData   = json.rawData;
+  window.blockData = json.blockData;
+  window.lcData    = json.lcData;
+  window.rhocData  = json.rhocData;
+  window.trackData = json.trackData;
+}
+
+// function initDashboard() {
+
+//   fillDivision();     // now safe
+//   populateDropdowns();
+//   updateKPIs();
+//   buildCharts();
+
+// }
+
+// document.addEventListener("DOMContentLoaded", async () => {
+
+//   await loadAllData();   // wait for data
+
+//   initDashboard();       // then use data
+
+// });
+document.addEventListener("DOMContentLoaded", async () => {
+
+  // Dark mode restore
+  const savedDark = localStorage.getItem("darkMode") === "true";
+  if (savedDark) {
+    document.body.classList.add("dark");
+  }
+  document.querySelectorAll(".dark-toggle input")
+    .forEach(sw => sw.checked = savedDark);
+
+  // Load data first
+  await loadAllData();
+
+  // Build layouts
+  buildCharts();
+  buildBlockCharts();
+  buildLCCharts();
+  buildRHOCCharts();
+
+  // Init filters AFTER data exists
+  initFilters();
+  initBlockFilters();
+  initLCFilters();
+  initRHOCFilters();
+  initAssetsFilters();
+
+  // Initial render
+  updateDashboard();
+  switchTab("station", null, false);
+
+});
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    // document.addEventListener("DOMContentLoaded", function ()  {
+
+
+
+
+
+
+
+
+
+    //   const savedDark = localStorage.getItem("darkMode") === "true";
+
+    //   if (savedDark) {
+    //     document.body.classList.add("dark");
+    //   }
+
+    //   document.querySelectorAll(".dark-toggle input")
+    //     .forEach(sw => sw.checked = savedDark);
+
+
+    //   buildCharts();
+    //   buildBlockCharts();
+    //   buildLCCharts();
+    //   buildRHOCCharts();
+
+    //   initFilters();
+    //   initBlockFilters();
+    //   initLCFilters();
+    //   initRHOCFilters();
+    //   initAssetsFilters();
+
+    //   updateDashboard();
+
+    //   switchTab("station", null, false);
+    // });
+
+
+    function switchTab(tab, ev, updateURL = true) {
+
+      currentTab = tab;
+      activeFilters = {};
+
+      // hide all pages
+      document.querySelectorAll(".page")
+        .forEach(p => p.classList.remove("active"));
+
+      // show correct page + filters
+      if (tab === "station") {
+        document.getElementById("stationPage").classList.add("active");
+        document.getElementById("stationFilters").classList.add("active");
+      }
+
+      if (tab === "block") {
+        document.getElementById("blockPage").classList.add("active");
+        document.getElementById("blockFilters").classList.add("active");
+      }
+
+      if (tab === "lc") {
+        document.getElementById("lcPage").classList.add("active");
+        document.getElementById("lcFilters").classList.add("active");
+      }
+
+      if (tab === "rhoc") {
+        document.getElementById("rhocPage").classList.add("active");
+        document.getElementById("rhocFilters").classList.add("active");
+      }
+
+      if (tab === "assets") {
+        document.getElementById("assetsPage").classList.add("active");
+         document.getElementById("assetFilters").classList.add("active");
+
+        // Delay rendering until visible
+        setTimeout(() => {
+          updateCharts();
+        }, 150);
+      }
+
+
+
+      // tab highlight
+      document.querySelectorAll(".tab")
+        .forEach(t => t.classList.remove("active"));
+
+      if (ev) {
+        ev.currentTarget.classList.add("active");
+      }
+      else {
+        // highlight correct tab on page load
+        const tabs = document.querySelectorAll(".tab");
+        tabs.forEach(t => {
+          if (t.innerText.toLowerCase().includes(tab)) {
+            t.classList.add("active");
+          }
+        });
+      }
+      updateDashboard();
+    }
+
+
+    function buildBlockCharts() {
+      const c = document.getElementById("blockCharts");
+      c.innerHTML = "";
+
+      blockChartDefs.forEach(def => {
+        c.innerHTML += `
+      <div class="chart-card">
+        <h4>${def.title}</h4>
+        <canvas id="${def.id}"></canvas>
+      </div>`;
+      });
+    }
+
+    // Plugin to draw text in center of donut
+    const centerTextPlugin = {
+      id: 'centerText',
+      afterDraw(chart) {
+        const ctx = chart.ctx;
+        const data = chart.config.data.datasets[0].data;
+
+        if (!data || !data.length) return;
+
+        const total = data.reduce((a, b) => a + b, 0);
+
+        // Get actual donut center
+        const meta = chart.getDatasetMeta(0);
+        if (!meta || !meta.data || !meta.data[0]) return;
+
+        const x = meta.data[0].x;
+        const y = meta.data[0].y;
+
+        ctx.save();
+        ctx.font = "bold 22px Segoe UI";
+        ctx.fillStyle = document.body.classList.contains("dark") ? "#fff" : "#111";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        const displayTotal =
+          (chart.canvas.id === "b3")
+            ? total.toFixed(1)
+            : total;
+
+        ctx.fillText(displayTotal, x, y);
+        ctx.restore();
+      }
+    };
+
+    // Chart.register(centerTextPlugin);
+    Chart.register(centerTextPlugin, ChartDataLabels);
+
+
+
+
+    /* Build chart layout */
+    function buildCharts() {
+      const c1 = document.getElementById("charts1");
+      const c2 = document.getElementById("charts2");
+
+      c1.innerHTML = "";
+      c2.innerHTML = "";
+
+      chartDefs1.forEach(def => {
+        c1.innerHTML += `
+      <div class="chart-card">
+        <h4>${def.title}</h4>
+        <canvas id="${def.id}"></canvas>
+      </div>`;
+      });
+
+      chartDefs2.forEach(def => {
+        c2.innerHTML += `
+      <div class="chart-card">
+        <h4>${def.title}</h4>
+        <canvas id="${def.id}"></canvas>
+      </div>`;
+      });
+    }
+
+
+    /* Filters */
+    function initFilters() {
+      fillDropdown("division", "Division");
+      fillDropdown("installation", "Installation");
+      fillDropdown("hdn", "HDN_HUN");
+      fillDropdown("state", "State");
+      fillDropdown("sigroutes", "RT");
+
+      document.getElementById("division").onchange = updateSections;
+      document.getElementById("section").onchange = updateRoutes;
+
+      document.getElementById("route").onchange = updateDashboard;
+      document.getElementById("installation").onchange = updateDashboard;
+      document.getElementById("hdn").onchange = updateDashboard;
+      document.getElementById("state").onchange = updateDashboard;
+      document.getElementById("sigroutes").onchange = updateDashboard;
+
+      updateSections();
+    }
+
+    function initBlockFilters() {
+
+      // Division dropdown
+      const divs = [...new Set(blockData.map(d => d.Division))];
+      const dSel = document.getElementById("b_division");
+      dSel.innerHTML = "<option value='All'>Division</option>";
+      divs.forEach(d => dSel.innerHTML += `<option>${d}</option>`);
+
+      // On division change → update section
+      dSel.onchange = updateBlockSections;
+
+      // section change → update route
+      document.getElementById("b_section").onchange = updateBlockRoutes;
+
+      // route change → refresh dashboard
+      document.getElementById("b_route").onchange = updateDashboard;
+
+      updateBlockSections();
+    }
+
+    function updateBlockSections() {
+      const div = document.getElementById("b_division").value;
+
+      let data = div === "All"
+        ? rawData
+        : rawData.filter(d => d.Division === div);
+
+      const secs = [...new Set(data.map(d => d.Section))];
+
+      const sel = document.getElementById("b_section");
+      sel.innerHTML = "<option value='All'>Section</option>";
+      secs.forEach(s => sel.innerHTML += `<option>${s}</option>`);
+
+      updateBlockRoutes();
+    }
+
+    function updateBlockRoutes() {
+      const div = document.getElementById("b_division").value;
+      const sec = document.getElementById("b_section").value;
+
+      let data = blockData;
+      if (div !== "All") data = data.filter(d => d.Division === div);
+      if (sec !== "All") data = data.filter(d => d.Section === sec);
+
+      const routes = [...new Set(data.map(d => d.Route))];
+
+      const sel = document.getElementById("b_route");
+      sel.innerHTML = "<option value='All'>Route</option>";
+      routes.forEach(r => sel.innerHTML += `<option>${r}</option>`);
+
+      updateDashboard();
+    }
+
+
+
+    function updateSections() {
+      const div = document.getElementById("division").value;
+      let data = div === "All" ? rawData : rawData.filter(d => d.Division === div);
+
+      const secs = [...new Set(data.map(d => d.Section))];
+      const sel = document.getElementById("section");
+      sel.innerHTML = "<option value='All'>Section</option>";
+      secs.forEach(s => sel.innerHTML += `<option>${s}</option>`);
+
+      updateRoutes();
+    }
+
+    function updateRoutes() {
+      const div = document.getElementById("division").value;
+      const sec = document.getElementById("section").value;
+
+      let data = rawData;
+      if (div !== "All") data = data.filter(d => d.Division === div);
+      if (sec !== "All") data = data.filter(d => d.Section === sec);
+
+      const routes = [...new Set(data.map(d => d.Route))];
+      const sel = document.getElementById("route");
+      sel.innerHTML = "<option value='All'>Route</option>";
+      routes.forEach(r => sel.innerHTML += `<option>${r}</option>`);
+
+      updateDashboard();
+    }
+
+    function getFiltered() {
+      let data = currentTab === "block" ? blockData : rawData;
+
+      if (currentTab === "station") {
+        const filters = [
+          { id: "division", field: "Division" },
+          { id: "section", field: "Section" },
+          { id: "route", field: "Route" },
+          { id: "installation", field: "Installation" },
+          { id: "hdn", field: "HDN_HUN" },
+          { id: "state", field: "State" },
+          { id: "sigroutes", field: "RT" }
+        ];
+
+        filters.forEach(f => {
+          const el = document.getElementById(f.id);
+          if (!el) return;
+
+          const val = el.value;
+          if (val && val !== "All") {
+            data = data.filter(d => d[f.field] === val);
+          }
+        });
+      }
+
+      if (currentTab === "block") {
+        const filters = [
+          { id: "b_division", field: "Division" },
+          { id: "b_section", field: "Section" },
+          { id: "b_route", field: "Route" }
+        ];
+
+        filters.forEach(f => {
+          const el = document.getElementById(f.id);
+          if (!el) return;
+
+          const val = el.value;
+          if (val && val !== "All") {
+            data = data.filter(d => d[f.field] === val);
+          }
+        });
+      }
+
+      if (currentTab === "lc") {
+        data = lcData;
+
+        const filters = [
+          { id: "l_division", field: "Division" },
+          { id: "l_section", field: "Section" },
+          { id: "l_route", field: "Route" }
+        ];
+
+        filters.forEach(f => {
+          const el = document.getElementById(f.id);
+          if (!el) return;
+
+          const val = el.value;
+          if (val && val !== "All") {
+            data = data.filter(d => d[f.field] === val);
+          }
+        });
+      }
+
+      if (currentTab === "rhoc") {
+        data = rhocData;
+
+        const filters = [
+          { id: "r_division", field: "Division" },
+          { id: "r_section", field: "Section" },
+          { id: "r_route", field: "Route" },
+          { id: "r_type", field: "RH_OC" }   // RH / OC selector
+        ];
+
+        filters.forEach(f => {
+          const el = document.getElementById(f.id);
+          if (!el) return;
+
+          const val = el.value;
+
+          if (val && val !== "All") {
+            data = data.filter(d => d[f.field] === val);
+          }
+        });
+      }
+
+      if (currentTab === "assets") {
+        const div = document.getElementById("a_division").value;
+        const sec = document.getElementById("a_section").value;
+
+        let data = rawData;
+
+        if (div !== "All") data = data.filter(d => d.Division === div);
+        if (sec !== "All") data = data.filter(d => d.Section === sec);
+
+        return data;
+      }
+
+
+
+      Object.keys(activeFilters).forEach(field => {
+        const value = activeFilters[field];
+
+        // Special handling for ATVU classification
+        if (currentTab === "lc" && field === "ATVU_Class") {
+          data = data.filter(d => {
+            const atvu = parseFloat(d.ATVU || 0);
+
+            if (value === "Less than 10K") return atvu < 10000;
+            if (value === "10K to 20K") return atvu >= 10000 && atvu < 20000;
+            if (value === "20K to 50K") return atvu >= 20000 && atvu < 50000;
+            if (value === "50K to 100K") return atvu >= 50000 && atvu < 100000;
+            if (value === "More than 100K") return atvu >= 100000;
+
+            return false;
+          });
+        }
+        else {
+          data = data.filter(d => d[field] === value);
+        }
+      });
+
+
+      return data;
+    }
+
+
+
+
+    function resetFilters() {
+
+      activeFilters = {};
+
+      // --- Station filters ---
+      const stationIds = [
+        "division", "section", "route",
+        "installation", "hdn", "state", "sigroutes"
+      ];
+
+      // --- Block filters ---
+      const blockIds = [
+        "b_division", "b_section", "b_route"
+      ];
+
+      // --- LC filters ---
+      const lcIds = [
+        "l_division", "l_section", "l_route"
+      ];
+
+      const rhocIds = [
+        "r_division", "r_section", "r_route", "r_rhoc"
+      ];
+
+      const assetsids = ["a_division", "a_section", "trackSource", "ipsSource", "dlSource", "afdasSource", "eldSource", "fasSource"];
+
+      [...stationIds, ...blockIds, ...lcIds, ...rhocIds, ...assetsids].forEach(id => {
+
+        const el = document.getElementById(id);
+        if (el) el.value = "All";
+      });
+
+      // Rebuild dependent dropdowns
+      if (currentTab === "station") {
+        updateSections();
+      }
+
+      if (currentTab === "block") {
+        updateBlockSections();
+      }
+
+      if (currentTab === "lc") {
+        updateLCSections();
+      }
+
+      if (currentTab === "rhoc") {
+        updateRHOCSections();
+      }
+
+      if (currentTab === "assets") {
+        updateCharts();
+      }
+      updateDashboard();
+    }
+
+
+
+    /* KPI */
+    function updateKPIs(data) {
+      const total = data.length;
+
+      const interlocked = data.filter(d =>
+        ["EI", "PI", "RRI"].includes(d.Installation)
+      ).length;
+
+      const ei = data.filter(d => d.Installation === "EI").length;
+
+      /* ABS distance from block section JSON */
+      const abs = blockData
+        .filter(b => (b.Block_working || "").toLowerCase() === "automatic")
+        .reduce((sum, b) => sum + parseFloat(b.Distance || 0), 0)
+        .toFixed(1);
+
+
+
+      /* Interlocked LC count from LC JSON */
+      const lc = lcData
+        .filter(l => String(l.Interlocked).toUpperCase() === "YES")
+        .length;
+
+      document.getElementById("kpis").innerHTML = `
+    <div class="kpi k1"><div>Total Stations</div><div class="value">${total}</div></div>
+    <div class="kpi k2"><div>Interlocked Stations</div><div class="value">${interlocked}</div></div>
+    <div class="kpi k3"><div>EI</div><div class="value">${ei}</div></div>
+    <div class="kpi k4"><div>ABS (RKMs)</div><div class="value">${abs}</div></div>
+    <div class="kpi k5"><div>Interlocked LC Gates</div><div class="value">${lc}</div></div>
+  `;
+    }
+
+
+    /* Charts */
+    // let activeFilters = {};
+    let lastClickTime = 0;
+
+    function drawChart(def, data) {
+      const ctx = document.getElementById(def.id);
+      if (!ctx) return;
+
+      if (charts[def.id]) charts[def.id].destroy();
+
+
+      const counts = {};
+
+      data.forEach(d => {
+
+        // -------- BLOCK TAB SPECIAL RULES --------
+        if (currentTab === "block") {
+
+          // b3 → Block Working (RKMs) → sum Distance
+          if (def.id === "b3") {
+            const key = d.Block_working || "Unknown";
+            const dist = parseFloat(d.Distance || 0);
+            counts[key] = (counts[key] || 0) + dist;
+            return;
+          }
+
+          // b4 → Total IB Hut → only IBS = Yes
+          if (def.id === "b4") {
+            if (d.IBS !== "YES") return;
+            counts["YES"] = (counts["YES"] || 0) + 1;
+            return;
+          }
+
+          // b5 to b9 → only rows where IBS = Yes
+          if (["b5", "b6", "b7", "b8", "b9"].includes(def.id)) {
+            if (d.IBS !== "YES") return;
+          }
+        }
+
+        // -------- LC TAB SPECIAL RULE --------
+        if (currentTab === "lc" && def.id === "l3") {
+          const atvu = parseFloat(d.ATVU || 0);
+          let key;
+
+          if (atvu < 10000) {
+            key = "Less than 10K";
+          }
+          else if (atvu < 20000) {
+            key = "10K to 20K";
+          }
+          else if (atvu < 50000) {
+            key = "20K to 50K";
+          }
+          else if (atvu < 100000) {
+            key = "50K to 100K";
+          }
+          else {
+            key = "More than 100K";
+          }
+          counts[key] = (counts[key] || 0) + 1;
+          return;
+        }
+
+        // -------- RH/OC TAB SPECIAL RULE --------
+        if (currentTab === "rhoc") {
+
+          // r1 → RH only
+          if (def.id === "r1" && d.RH_OC !== "RH") return;
+
+          // r2 → OC only
+          if (def.id === "r2" && d.RH_OC !== "OC") return;
+
+          // r10 → RH only
+          if (def.id === "r10" && d.RH_OC !== "RH") return;
+        }
+
+
+        // -------- DEFAULT COUNTING --------
+        const key = d[def.field] || "Unknown";
+        counts[key] = (counts[key] || 0) + 1;
+
+
+      });
+
+
+      // -------- LABELS & VALUES --------
+      let labels = Object.keys(counts);
+
+      // Force correct order for LC ATVU chart
+      if (currentTab === "lc" && def.id === "l3") {
+        labels = [
+          "Less than 10K",
+          "10K to 20K",
+          "20K to 50K",
+          "50K to 100K",
+          "More than 100K"
+        ].filter(l => counts[l]);
+      }
+
+      const values = labels.map(l =>
+        (currentTab === "block" && def.id === "b3")
+          ? parseFloat(counts[l].toFixed(1))
+          : counts[l]
+      );
+
+      charts[def.id] = new Chart(ctx, {
+        type: "doughnut",
+        data: {
+          labels: labels,
+          datasets: [{
+            data: values,
+            borderWidth: 0,
+            offset: labels.map(l =>
+              activeFilters[def.field] === l ? 12 : 0
+            ),
+            backgroundColor: labels.map((l, i) => {
+              const baseColors = [
+                "#0ea5e9", "#f97316", "#22c55e", "#a855f7",
+                "#ef4444", "#14b8a6", "#eab308", "#6366f1"
+              ];
+              let color = baseColors[i % baseColors.length];
+
+              if (activeFilters[def.field] === l) {
+                return color; // keep original
+              } else if (activeFilters[def.field]) {
+                return color + "55"; // faded
+              }
+              return color;
+            })
+          }]
+
+        },
+        options: {
+          cutout: "65%",
+          plugins: {
+            legend: {
+              position: "bottom",
+              labels: {
+                color: document.body.classList.contains("dark") ? "#fff" : "#111"
+              }
+            },
+            centerText: {},
+
+            datalabels: {
+              color: document.body.classList.contains("dark") ? "#fff" : "#111",
+              font: {
+                weight: "bold",
+                size: 12
+              },
+              formatter: (value, context) => {
+                const total = context.chart.data.datasets[0].data
+                  .reduce((a, b) => a + b, 0);
+
+                const percentage = (value / total) * 100;
+
+                // Hide labels below %
+                if (percentage < 3) return null;
+
+                return value;
+              }
+            }
+          },
+
+          onClick: (e, el) => {
+            if (!el.length) return;
+
+            const index = el[0].index;
+            const value = labels[index];
+
+            // If second click comes quickly → treat as double click
+            if (clickTimer) {
+              clearTimeout(clickTimer);
+              clickTimer = null;
+
+              // DOUBLE CLICK → popup only
+              showModal(def.field, value);
+            } else {
+              // Wait briefly to see if it's a double click
+              clickTimer = setTimeout(() => {
+                // SINGLE CLICK → cross-filter
+                if (activeFilters[def.field] === value) {
+                  delete activeFilters[def.field];
+                } else {
+                  activeFilters[def.field] = value;
+                }
+                updateDashboard();
+                clickTimer = null;
+              }, doubleClickDelay);
+            }
+          }
+
+        }
+      });
+    }
+
+    function buildLCCharts() {
+      const c = document.getElementById("lcCharts");
+      c.innerHTML = "";
+
+      lcChartDefs.forEach(def => {
+        c.innerHTML += `
+      <div class="chart-card">
+        <h4>${def.title}</h4>
+        <canvas id="${def.id}"></canvas>
+      </div>`;
+      });
+    }
+
+    function buildRHOCCharts() {
+      const c = document.getElementById("rhocCharts");
+      c.innerHTML = "";
+
+      rhocChartDefs.forEach(def => {
+        c.innerHTML += `
+      <div class="chart-card">
+        <h4>${def.title}</h4>
+        <canvas id="${def.id}"></canvas>
+      </div>`;
+      });
+    }
+
+    function initLCFilters() {
+      const divs = [...new Set(lcData.map(d => d.Division))];
+      const dSel = document.getElementById("l_division");
+
+      dSel.innerHTML = "<option value='All'>Division</option>";
+      divs.forEach(d => dSel.innerHTML += `<option>${d}</option>`);
+
+      dSel.onchange = updateLCSections;
+      document.getElementById("l_section").onchange = updateLCRoutes;
+      document.getElementById("l_route").onchange = updateDashboard;
+
+      updateLCSections();
+    }
+
+    function initRHOCFilters() {
+
+      // Division dropdown
+      const divs = [...new Set(rhocData.map(d => d.Division))];
+      const dSel = document.getElementById("r_division");
+
+      dSel.innerHTML = "<option value='All'>Division</option>";
+      divs.forEach(d => dSel.innerHTML += `<option>${d}</option>`);
+
+      dSel.onchange = updateRHOCSections;
+
+      // Section change
+      document.getElementById("r_section").onchange = updateRHOCRoutes;
+
+      // Route change
+      document.getElementById("r_route").onchange = updateRHOCType;
+
+      // RH / OC type change → directly refresh dashboard
+      document.getElementById("r_type").onchange = updateDashboard;
+
+      updateRHOCSections();
+    }
+
+    function initAssetsFilters() {
+      const divs = [...new Set(rawData.map(d => d.Division))];
+      const dSel = document.getElementById("a_division");
+
+      dSel.innerHTML = "<option value='All'>Division</option>";
+      divs.forEach(d => dSel.innerHTML += `<option>${d}</option>`);
+
+      dSel.onchange = updateAssetsSections;
+      document.getElementById("a_section").onchange = updateDashboard;
+
+      updateAssetsSections();
+    }
+
+    function updateAssetsSections() {
+      const div = document.getElementById("a_division").value;
+
+      let data = div === "All"
+        ? rawData
+        : rawData.filter(d => d.Division === div);
+
+      const secs = [...new Set(data.map(d => d.Section))];
+
+      const sel = document.getElementById("a_section");
+      sel.innerHTML = "<option value='All'>Section</option>";
+      secs.forEach(s => sel.innerHTML += `<option>${s}</option>`);
+
+      updateDashboard();
+    }
+
+
+
+    function updateRHOCSections() {
+      const div = document.getElementById("r_division").value;
+
+      let data = div === "All"
+        ? rhocData
+        : rhocData.filter(d => d.Division === div);
+
+      const secs = [...new Set(data.map(d => d.Section))];
+
+      const sel = document.getElementById("r_section");
+      sel.innerHTML = "<option value='All'>Section</option>";
+      secs.forEach(s => sel.innerHTML += `<option>${s}</option>`);
+
+      updateRHOCRoutes();
+    }
+
+    function updateRHOCRoutes() {
+      const div = document.getElementById("r_division").value;
+      const sec = document.getElementById("r_section").value;
+
+      let data = rhocData;
+      if (div !== "All") data = data.filter(d => d.Division === div);
+      if (sec !== "All") data = data.filter(d => d.Section === sec);
+
+      const routes = [...new Set(data.map(d => d.Route))];
+
+      const sel = document.getElementById("r_route");
+      sel.innerHTML = "<option value='All'>Route</option>";
+      routes.forEach(r => sel.innerHTML += `<option>${r}</option>`);
+
+      updateRHOCType();
+    }
+
+    function updateRHOCType() {
+
+      const div = document.getElementById("r_division").value;
+      const sec = document.getElementById("r_section").value;
+      const route = document.getElementById("r_route").value;
+
+      let data = rhocData;
+
+      if (div !== "All") data = data.filter(d => d.Division === div);
+      if (sec !== "All") data = data.filter(d => d.Section === sec);
+      if (route !== "All") data = data.filter(d => d.Route === route);
+
+      const types = [...new Set(data.map(d => d.RH_OC))];
+
+      const sel = document.getElementById("r_type");
+      sel.innerHTML = "<option value='All'>RH & OC</option>";
+      types.forEach(t => sel.innerHTML += `<option>${t}</option>`);
+
+      updateDashboard();
+    }
+
+
+
+    function updateLCSections() {
+      const div = document.getElementById("l_division").value;
+
+      let data = div === "All"
+        ? lcData
+        : lcData.filter(d => d.Division === div);
+
+      const secs = [...new Set(data.map(d => d.Section))];
+
+      const sel = document.getElementById("l_section");
+      sel.innerHTML = "<option value='All'>Section</option>";
+      secs.forEach(s => sel.innerHTML += `<option>${s}</option>`);
+
+      updateLCRoutes();
+    }
+
+    function updateLCRoutes() {
+      const div = document.getElementById("l_division").value;
+      const sec = document.getElementById("l_section").value;
+
+      let data = lcData;
+      if (div !== "All") data = data.filter(d => d.Division === div);
+      if (sec !== "All") data = data.filter(d => d.Section === sec);
+
+      const routes = [...new Set(data.map(d => d.Route))];
+
+      const sel = document.getElementById("l_route");
+      sel.innerHTML = "<option value='All'>Route</option>";
+      routes.forEach(r => sel.innerHTML += `<option>${r}</option>`);
+
+      updateDashboard();
+    }
+
+
+  function showModal(field, value) {
+
+  const data = getFiltered().filter(d => {
+
+    if (currentTab === "lc" && field === "ATVU_Class") {
+      const atvu = parseFloat(d.ATVU || 0);
+
+      if (value === "Less than 10K") return atvu < 10000;
+      if (value === "10K to 20K") return atvu >= 10000 && atvu < 20000;
+      if (value === "20K to 50K") return atvu >= 20000 && atvu < 50000;
+      if (value === "50K to 100K") return atvu >= 50000 && atvu < 100000;
+      if (value === "More than 100K") return atvu >= 100000;
+
+      return false;
+    }
+
+    return d[field] === value;
+  });
+
+  const body = document.getElementById("modalBody");
+  const headerRow = document.querySelector("#popupTable thead tr");
+  body.innerHTML = "";
+
+  // ===== Collect active cross filters (excluding clicked one) =====
+  const extraFilters =
+    currentTab !== "assets"
+      ? Object.keys(activeFilters).filter(f => f !== field)
+      : [];
+
+  // Helper to add extra filter columns
+  function appendExtraHeaders() {
+    extraFilters.forEach(f => {
+      headerRow.innerHTML += `<th>${f}</th>`;
+    });
+  }
+
+  function appendExtraCells(rowData) {
+    let html = "";
+    extraFilters.forEach(f => {
+      html += `<td>${rowData[f] || ""}</td>`;
+    });
+    return html;
+  }
+
+  // -------- BLOCK TAB --------
+  if (currentTab === "block") {
+
+    headerRow.innerHTML = `
+      <th>Sr No</th>
+      <th>Division</th>
+      <th>Section</th>
+      <th>STN A</th>
+      <th>STN B</th>
+    `;
+
+    appendExtraHeaders();
+
+    headerRow.innerHTML += `<th>${field}</th>`;
+
+    data.forEach((r, i) => {
+      body.innerHTML += `
+        <tr>
+          <td>${i + 1}</td>
+          <td>${r.Division || ""}</td>
+          <td>${r.Section || ""}</td>
+          <td>${r.STN_A || ""}</td>
+          <td>${r.STN_B || ""}</td>
+          ${appendExtraCells(r)}
+          <td>${value}</td>
+        </tr>`;
+    });
+  }
+
+  // -------- LC TAB --------
+  else if (currentTab === "lc") {
+
+    headerRow.innerHTML = `
+      <th>Sr No</th>
+      <th>Division</th>
+      <th>Section</th>
+      <th>Block Sec</th>
+      <th>LC No</th>
+    `;
+
+    appendExtraHeaders();
+
+    headerRow.innerHTML += `<th>${field}</th>`;
+
+    data.forEach((r, i) => {
+
+      let lastValue = value;
+      if (field === "ATVU_Class") {
+        lastValue = r.ATVU || "";
+      }
+
+      body.innerHTML += `
+        <tr>
+          <td>${i + 1}</td>
+          <td>${r.Division || ""}</td>
+          <td>${r.Section || ""}</td>
+          <td>${r["Block Sec"] || ""}</td>
+          <td>${r["LC No"] || ""}</td>
+          ${appendExtraCells(r)}
+          <td>${lastValue}</td>
+        </tr>`;
+    });
+  }
+
+  // -------- RHOC TAB --------
+  else if (currentTab === "rhoc") {
+
+    headerRow.innerHTML = `
+      <th>Sr No</th>
+      <th>Division</th>
+      <th>Section</th>
+      <th>Name</th>
+    `;
+
+    appendExtraHeaders();
+
+    headerRow.innerHTML += `<th>${field}</th>`;
+
+    data.forEach((r, i) => {
+      body.innerHTML += `
+        <tr>
+          <td>${i + 1}</td>
+          <td>${r.Division || ""}</td>
+          <td>${r.Section || ""}</td>
+          <td>${r.Name || ""}</td>
+          ${appendExtraCells(r)}
+          <td>${value}</td>
+        </tr>`;
+    });
+  }
+
+  // -------- STATION TAB --------
+  else {
+
+    headerRow.innerHTML = `
+      <th>Sr No</th>
+      <th>Division</th>
+      <th>Section</th>
+      <th>Station</th>
+    `;
+
+    appendExtraHeaders();
+
+    headerRow.innerHTML += `<th>${field}</th>`;
+
+    data.forEach((r, i) => {
+      body.innerHTML += `
+        <tr>
+          <td>${i + 1}</td>
+          <td>${r.Division || ""}</td>
+          <td>${r.Section || ""}</td>
+          <td>${r.Station_Name || ""}</td>
+          ${appendExtraCells(r)}
+          <td>${value}</td>
+        </tr>`;
+    });
+  }
+
+  document.getElementById("modalTitle").innerText =
+    `${field}: ${value} (${data.length})`;
+
+    // ===== FILTER SUMMARY BADGES =====
+const summaryDiv = document.getElementById("modalFilterSummary");
+summaryDiv.innerHTML = "";
+
+if(currentTab !== "assets"){
+
+  const appliedFilters = Object.keys(activeFilters)
+    .filter(f => f !== field); // exclude clicked slice
+
+  if(appliedFilters.length > 0){
+
+    summaryDiv.innerHTML = "<strong>Filters Applied:</strong>";
+
+    appliedFilters.forEach(f=>{
+      const chip = document.createElement("span");
+      chip.className = "modal-filter-chip";
+      chip.innerText = `${f} = ${activeFilters[f]}`;
+      summaryDiv.appendChild(chip);
+    });
+  }
+}
+
+  document.getElementById("modal").classList.add("active");
+}
+
+
+
+
+
+    function closeModal() {
+      document.getElementById("modal").classList.remove("active");
+    }
+
+
+    function updateDashboard() {
+      const data = getFiltered();
+      updateChips();
+
+      if (currentTab === "station") {
+        updateKPIs(data);
+        chartDefs1.forEach(def => drawChart(def, data));
+        chartDefs2.forEach(def => drawChart(def, data));
+      }
+
+      if (currentTab === "block") {
+        blockChartDefs.forEach(def => drawChart(def, data));
+      }
+
+      if (currentTab === "lc") {
+        lcChartDefs.forEach(def => drawChart(def, data));
+      }
+
+      if (currentTab === "rhoc") {
+        rhocChartDefs.forEach(def => drawChart(def, data));
+      }
+
+      if (currentTab === "assets") {
+        updateCharts();   // <-- this is your real Assets engine
+      }
+
+    }
+
+
+
+    function toggleDark() {
+
+      const isDark = !document.body.classList.contains("dark");
+
+      // Apply theme
+      document.body.classList.toggle("dark", isDark);
+
+      // Sync ALL switches everywhere
+      document.querySelectorAll(".dark-toggle input")
+        .forEach(sw => sw.checked = isDark);
+
+      // Update charts text colors
+      Object.values(charts).forEach(chart => {
+
+        if (chart.options.plugins.legend) {
+          chart.options.plugins.legend.labels.color =
+            isDark ? "#fff" : "#111";
+        }
+
+        if (chart.options.plugins.datalabels) {
+          chart.options.plugins.datalabels.color =
+            isDark ? "#fff" : "#111";
+        }
+
+        chart.update();
+      });
+
+      // Save preference
+      localStorage.setItem("darkMode", isDark);
+    }
+
+    function clearChartFilters() {
+      activeFilters = {};
+      updateDashboard();
+    }
+
+    function updateChips() {
+      const container = document.getElementById("filterChips");
+      container.innerHTML = "";
+
+      Object.keys(activeFilters).forEach(field => {
+        const chip = document.createElement("div");
+        chip.className = "chip";
+        chip.innerText = `${field}: ${activeFilters[field]} ✖`;
+        chip.onclick = () => {
+          delete activeFilters[field];
+          updateDashboard();
+        };
+        container.appendChild(chip);
+      });
+    }
+
+
+    function exportTable() {
+      const rows = document.querySelectorAll("#popupTable tr");
+      let csv = [];
+
+      rows.forEach(row => {
+        const cols = row.querySelectorAll("th, td");
+        const rowData = [];
+
+        cols.forEach(col => {
+          rowData.push('"' + col.innerText.replace(/"/g, '""') + '"');
+        });
+
+        csv.push(rowData.join(","));
+      });
+
+      const blob = new Blob([csv.join("\n")], { type: "text/csv" });
+      const url = URL.createObjectURL(blob);
+
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "popup_data.csv";
+      a.click();
+
+      URL.revokeObjectURL(url);
+    }
+
+
+    function updateAssetPopKPIs() {
+
+      const div = document.getElementById("a_division").value;
+      const sec = document.getElementById("a_section").value;
+
+      /* ===== Total Tracks ===== */
+      let totalTracks = 0;
+      getFilteredTrackData().forEach(r => {
+        totalTracks += (+r.Value || 0);
+      });
+
+      /* ===== Total Interlocked Points ===== */
+      let totalPoints = 0;
+      getStations().forEach(d => {
+        totalPoints += (+d.Point_IRS || 0);
+        totalPoints += (+d.Point_Siemens || 0);
+        totalPoints += (+d.Point_TWS || 0);
+        totalPoints += (+d.Point_Mech || 0);
+      });
+
+      /* ===== Total IPS ===== */
+      let totalIPS = 0;
+      getFilteredIPSData().forEach(r => {
+        totalIPS += r.Value;
+      });
+
+      /* ===== Total UFSBI (Filtered) ===== */
+      let totalUFSBI = 0;
+
+      if (typeof blockData !== "undefined") {
+        blockData.forEach(d => {
+
+          if (div !== "All" && d.Division !== div) return;
+          if (sec !== "All" && d.Section !== sec) return;
+
+          const instrument = (d.Block_Instrument || "").trim().toUpperCase();
+
+          if (instrument === "UFSBI")
+            totalUFSBI++;
+        });
+      }
+
+
+      /* ===== Total ELB (Filtered) ===== */
+      let totalELB = 0;
+
+      if (typeof lcData !== "undefined") {
+        lcData.forEach(d => {
+
+          if (div !== "All" && d.Division !== div) return;
+          if (sec !== "All" && d.Section !== sec) return;
+
+          const barrier = (d.Barrier || "").trim().toUpperCase();
+
+          if (barrier === "ELB")
+            totalELB++;
+        });
+      }
+
+      animateCounter("kpiTracks", totalTracks);
+      animateCounter("kpiPoints", totalPoints);
+      animateCounter("kpiIPS", totalIPS);
+      animateCounter("kpiUFSBI", totalUFSBI);
+      animateCounter("kpiELB", totalELB);
+    }
+
+
+    function animateCounter(id, target) {
+
+      const el = document.getElementById(id);
+      let current = 0;
+      const increment = Math.ceil(target / 40);
+
+      const timer = setInterval(() => {
+        current += increment;
+        if (current >= target) {
+          current = target;
+          clearInterval(timer);
+        }
+        el.innerText = current.toLocaleString();
+      }, 20);
+    }
+
+    Chart.register(ChartDataLabels);
+
+    const centerTextAssetPlugin = {
+      id: 'centerText',
+      afterDraw(chart) {
+        const { ctx } = chart;
+        const data = chart.config.data.datasets[0].data;
+        if (!data.length) return;
+
+        const total = data.reduce((a, b) => a + b, 0);
+        const meta = chart.getDatasetMeta(0);
+        if (!meta.data[0]) return;
+
+        const x = meta.data[0].x;
+        const y = meta.data[0].y;
+
+        ctx.save();
+        ctx.font = "bold 22px Segoe UI";
+        ctx.fillStyle = "#111827";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(total, x, y);
+        ctx.restore();
+      }
+    };
+    Chart.register(centerTextAssetPlugin);
+
+    /* ================= DONUT ENGINE ================= */
+
+    function drawDonutChart(id, labels, values, clickHandler) {
+
+      const ctx = document.getElementById(id);
+      if (charts[id]) charts[id].destroy();
+
+      const colors = [
+        "#0ea5e9", "#f97316", "#22c55e",
+        "#a855f7", "#ef4444",
+        "#14b8a6", "#eab308", "#6366f1",
+        "#ec4899"
+      ];
+
+      let clickTimer = null;
+      let isolatedIndex = null;
+
+      const canvas = document.getElementById(id);
+
+      if (!canvas) return;
+
+      if (values.length === 0 || values.every(v => v === 0)) {
+
+        const parent = canvas.parentElement;
+
+        canvas.style.display = "none";
+
+        let emptyDiv = parent.querySelector(".empty-state");
+
+        if (!emptyDiv) {
+          emptyDiv = document.createElement("div");
+          emptyDiv.className = "empty-state";
+          emptyDiv.style.padding = "60px";
+          emptyDiv.style.textAlign = "center";
+          emptyDiv.style.color = "#64748b";
+          parent.appendChild(emptyDiv);
+        }
+
+        emptyDiv.innerText = "No Data Available";
+        return;
+      } else {
+        canvas.style.display = "block";
+        const empty = canvas.parentElement.querySelector(".empty-state");
+        if (empty) empty.remove();
+      }
+
+      charts[id] = new Chart(ctx, {
+        type: "doughnut",
+        data: {
+          labels,
+          datasets: [{
+            data: values,
+            backgroundColor: labels.map((_, i) => colors[i % colors.length]),
+            borderColor: "#ffffff",
+            borderWidth: 0,
+            hoverOffset: 8
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: "60%",
+          plugins: {
+            legend: {
+              position: "bottom",
+              labels: {
+                color: document.body.classList.contains("dark") ? "#fff" : "#111"
+              }
+            },
+            centerText: {},
+            datalabels: {
+              color: "#0f172a",
+              font: { size: 12, weight: "700" },
+              formatter: (value, context) => {
+                const total = context.chart.data.datasets[0].data
+                  .reduce((a, b) => a + b, 0);
+                const pct = (value / total) * 100;
+                if (pct < 5) return "";
+                return value;
+              }
+            }
+          },
+          onClick: (e, el) => {
+            if (!el.length) return;
+            const index = el[0].index;
+            const value = labels[index];
+
+            if (clickTimer) {
+              clearTimeout(clickTimer);
+              clickTimer = null;
+              clickHandler(value, true);
+              return;
+            }
+
+            clickTimer = setTimeout(() => {
+              clickTimer = null;
+
+              const chart = charts[id];
+
+              if (isolatedIndex === index) {
+                chart.data.datasets[0].data = [...values];
+                isolatedIndex = null;
+                clickHandler(null, false);
+              } else {
+                const newData = values.map((v, i) => i === index ? v : 0);
+                chart.data.datasets[0].data = newData;
+                isolatedIndex = index;
+                clickHandler(value, false);
+              }
+
+              chart.update();
+            }, 250);
+          }
+        }
+      });
+    }
+
+
+    function fillDivision() {
+      const divs = [...new Set(rawData.map(d => d.Division))];
+      const sel = document.getElementById("a_division");
+      sel.innerHTML = "<option value='All'>Division</option>";
+      divs.forEach(d => sel.innerHTML += `<option>${d}</option>`);
+      sel.onchange = fillSection;
+    }
+
+    function fillSection() {
+      const div = document.getElementById("a_division").value;
+      let data = rawData;
+      if (div !== "All") data = data.filter(d => d.Division === div);
+
+      const secs = [...new Set(data.map(d => d.Section))];
+      const sel = document.getElementById("a_section");
+      sel.innerHTML = "<option value='All'>Section</option>";
+      secs.forEach(s => sel.innerHTML += `<option>${s}</option>`);
+
+      updateCharts();
+    }
+
+    document.getElementById("section").onchange = updateCharts;
+
+    function getStations() {
+      const div = document.getElementById("a_division").value;
+      const sec = document.getElementById("a_section").value;
+      let data = rawData;
+      if (div !== "All") data = data.filter(d => d.Division === div);
+      if (sec !== "All") data = data.filter(d => d.Section === sec);
+      return data;
+    }
+
+
+    /* ================= INSTALLATIONS ================= */
+
+    function updateInstallationTable(installation) {
+
+      const data = getStations();
+      const body = document.getElementById("table_c1");
+      body.innerHTML = "";
+
+      /* LEVEL-1: Installation summary */
+      if (!installation) {
+        const grouped = {};
+
+        data.forEach(r => {
+          const inst = r.Installation || "Unknown";
+          grouped[inst] = (grouped[inst] || 0) + 1;
+        });
+
+        const sorted = Object.entries(grouped)
+          .sort((a, b) => b[1] - a[1]);
+
+        let i = 1;
+        let grand = 0;
+
+        sorted.forEach(([inst, val], idx) => {
+          grand += val;
+          body.innerHTML += `
+        <tr class="rank-${idx + 1}" onclick="updateInstallationTable('${inst}')">
+          <td>${i++}</td>
+          <td>${inst}</td>
+          <td>${val}</td>
+        </tr>`;
+        });
+
+        body.innerHTML += `
+    <tr class="total-row">
+      <td colspan="2">Grand Total</td>
+      <td>${grand}</td>
+    </tr>`;
+        return;
+      }
+
+      /* LEVEL-2: Installation Make */
+      const grouped = {};
+
+      data.forEach(r => {
+        if (r.Installation !== installation) return;
+        const make = r.Installation_Make || "Unknown";
+        grouped[make] = (grouped[make] || 0) + 1;
+      });
+
+      const sorted = Object.entries(grouped)
+        .sort((a, b) => b[1] - a[1]);
+
+      let i = 1;
+      let grand = 0;
+
+      sorted.forEach(([make, val], idx) => {
+        grand += val;
+        body.innerHTML += `
+      <tr class="rank-${idx + 1}" onclick="showInstallationPopup('${installation}','${make}')">
+        <td>${i++}</td>
+        <td>${make}</td>
+        <td>${val}</td>
+      </tr>`;
+      });
+
+      body.innerHTML += `
+  <tr class="total-row">
+    <td colspan="2">Grand Total</td>
+    <td>${grand}</td>
+  </tr>`;
+    }
+
+
+    function showInstallationPopup(installation, make) {
+
+      const modalBox = document.querySelector(".modal-box");
+
+      modalBox.querySelector("thead").innerHTML = `
+    <tr>
+      <th>S No</th>
+      <th>Division</th>
+      <th>Section</th>
+      <th>Station</th>
+      <th>Installation</th>
+      <th>Installation Make</th>
+    </tr>`;
+
+      let data = getStations();
+
+      if (installation)
+        data = data.filter(d => d.Installation === installation);
+
+      if (make)
+        data = data.filter(d => (d.Installation_Make || "Unknown") === make);
+
+      const body = document.getElementById("modalBody");
+      body.innerHTML = "";
+
+      data.forEach((r, i) => {
+        body.innerHTML += `
+      <tr>
+        <td>${i + 1}</td>
+        <td>${r.Division}</td>
+        <td>${r.Section}</td>
+        <td>${r.Station_Name}</td>
+        <td>${r.Installation}</td>
+        <td>${r.Installation_Make || ""}</td>
+      </tr>`;
+      });
+
+      document.getElementById("modalTitle").innerText =
+        "Installation Details";
+
+      document.getElementById("modal").classList.add("active");
+    }
+
+    function closeModal() {
+      document.getElementById("modal").classList.remove("active");
+    }
+
+    document.getElementById("modal").addEventListener("click", function (e) {
+      if (e.target.id === "modal") closeModal();
+    });
+
+
+    /* ================= TRACK CIRCUITS ================= */
+
+    function getFilteredTrackData() {
+      const src = document.getElementById("trackSource").value;
+      const div = document.getElementById("a_division").value;
+      const sec = document.getElementById("a_section").value;
+
+      return trackData.filter(r => {
+        if (src !== "All" && r.Type !== src) return false;
+        if (div !== "All" && r.Division !== div) return false;
+        if (sec !== "All" && r.Section !== sec) return false;
+        return true;
+      });
+    }
+
+    function drawTrackChart() {
+
+  const data = getFilteredTrackData();
+
+  const totals = {
+    DCTC: 0,
+    AFTC: 0,
+    SSDAC: 0,
+    MSDAC: 0,
+    HADAC: 0
+  };
+
+  data.forEach(r => {
+    const val = +r.Value || 0;
+    const f = r.Field || "";
+
+    if (f === "DCTC") totals.DCTC += val;
+    else if (f.startsWith("AFTC")) totals.AFTC += val;
+    else if (f.startsWith("SSDAC")) totals.SSDAC += val;
+    else if (f.startsWith("MSDAC")) totals.MSDAC += val;
+    else if (f.startsWith("HADAC")) totals.HADAC += val;
+  });
+
+  // ✅ DEFINE labels & values (THIS WAS MISSING)
+  const labels = Object.keys(totals);
+  const values = Object.values(totals);
+
+  drawDonutChart(
+  "a_c2",
+  labels,
+  values,
+  function (value, double) {
+
+    // 🔴 If click happens outside slice → restore
+    if (!value) {
+      selectedTrackType = null;
+      selectedTrackMake = null;
+      updateTrackMainTable(totals);
+      return;
+    }
+
+    // DOUBLE CLICK → popup
+    if (double) {
+      selectedTrackType = value;
+      selectedTrackMake = null;
+      showTrackCircuitPopup();
+      return;
+    }
+
+    // SINGLE CLICK
+
+    // If same slice clicked again → restore
+    if (selectedTrackType === value) {
+      selectedTrackType = null;
+      selectedTrackMake = null;
+      updateTrackMainTable(totals);
+      return;
+    }
+
+    // Otherwise drill down
+    selectedTrackType = value;
+    selectedTrackMake = null;
+    updateTrackMakeTable();
+  }
+);
+
+ if (!selectedTrackType) {
+  updateTrackMainTable(totals);
+}
+}
+
+function restoreTrackInteractionTable() {
+  selectedTrackType = null;
+  selectedTrackMake = null;
+  drawTrackChart();   // redraw chart + totals table
+}
+
+function updateTrackMakeTable() {
+
+  const data = getFilteredTrackData();
+  if (!selectedTrackType) return;
+
+  const makeCounts = {};
+
+  data.forEach(r => {
+
+    const val = +r.Value || 0;
+    const field = (r.Field || "").trim();
+
+    if (!field.startsWith(selectedTrackType)) return;
+
+    let make = field.replace(selectedTrackType, "").trim();
+    make = make.replace(/^[-_() ]+/, "").trim();
+
+    if (!make) make = "Unknown";
+
+    makeCounts[make] = (makeCounts[make] || 0) + val;
+  });
+
+  const tbody = document.getElementById("table_c2");
+  tbody.innerHTML = "";
+
+  let sr = 1;
+  let grandTotal = 0;
+
+  const sorted = Object.entries(makeCounts)
+    .sort((a, b) => b[1] - a[1]);
+
+  sorted.forEach(([make, count], index) => {
+
+    const rankClass = `rank-${index + 1}`;
+    grandTotal += count;
+
+    tbody.innerHTML += `
+      <tr class="${rankClass}" onclick="openTrackMakePopup('${make}')">
+        <td>${sr++}</td>
+        <td>${make}</td>
+        <td>${count}</td>
+      </tr>
+    `;
+  });
+
+  // TOTAL ROW
+  tbody.innerHTML += `
+    <tr class="total-row">
+      <td colspan="2">TOTAL</td>
+      <td>${grandTotal}</td>
+    </tr>
+  `;
+}
+
+
+
+
+
+function openTrackMakePopup(make) {
+  selectedTrackMake = make;
+  showTrackCircuitPopup();
+}
+
+
+    function updateTrackMainTable(totals) {
+      const body = document.getElementById("table_c2");
+      body.innerHTML = "";
+
+      const sorted = Object.entries(totals)
+        .sort((a, b) => b[1] - a[1]);
+
+      let i = 1, grand = 0;
+
+      sorted.forEach(([t, val], idx) => {
+        grand += val;
+        body.innerHTML += `
+      <tr class="rank-${idx + 1}" onclick="showTrackCircuitPopup('${t}')">
+        <td>${i++}</td>
+        <td>${t}</td>
+        <td>${val}</td>
+      </tr>`;
+      });
+
+      body.innerHTML += `
+  <tr class="total-row">
+    <td colspan="2">Grand Total</td>
+    <td>${grand}</td>
+  </tr>`;
+    }
+
+  //   function updateTrackSubTable(type) {
+  //     const data = getFilteredTrackData();
+  //     const body = document.getElementById("table_c2");
+  //     body.innerHTML = "";
+
+  //     const groups = {};
+
+  //     data.forEach(r => {
+  //       if (!r.Field.startsWith(type)) return;
+  //       const key = r.Field.replace(type + "_", "") || type;
+  //       groups[key] = (groups[key] || 0) + (+r.Value || 0);
+  //     });
+
+  //     const sorted = Object.entries(groups)
+  //       .sort((a, b) => b[1] - a[1]);
+
+  //     let i = 1, grand = 0;
+
+  //     sorted.forEach(([k, val], idx) => {
+  //       grand += val;
+  //       body.innerHTML += `
+  //     <tr class="rank-${idx + 1}" onclick="showTrackPopup('${type}')">
+  //       <td>${i++}</td>
+  //       <td>${k}</td>
+  //       <td>${val}</td>
+  //     </tr>`;
+  //     });
+
+  //     body.innerHTML += `
+  // <tr class="total-row">
+  //   <td colspan="2">Grand Total</td>
+  //   <td>${grand}</td>
+  // </tr>`;
+  //   }
+
+    // function showTrackPopup(type) {
+
+    //   const modalBox = document.querySelector(".modal-box");
+
+    //   modalBox.querySelector("thead").innerHTML = `
+    // <tr>
+    //   <th>S No</th>
+    //   <th>Division</th>
+    //   <th>Section</th>
+    //   <th>Track Type</th>
+    //   <th>Population</th>
+    // </tr>`;
+
+    //   const data = getFilteredTrackData();
+    //   const body = document.getElementById("modalBody");
+    //   body.innerHTML = "";
+
+    //   const grouped = {};
+
+    //   data.forEach(r => {
+    //     if (!r.Field.startsWith(type)) return;
+
+    //     const key = r.Division + "|" + r.Section;
+
+    //     if (!grouped[key])
+    //       grouped[key] = { Division: r.Division, Section: r.Section, Total: 0 };
+
+    //     grouped[key].Total += +r.Value || 0;
+    //   });
+
+    //   let i = 1;
+    //   Object.values(grouped).forEach(r => {
+    //     body.innerHTML += `
+    //   <tr>
+    //     <td>${i++}</td>
+    //     <td>${r.Division}</td>
+    //     <td>${r.Section}</td>
+    //     <td>${type}</td>
+    //     <td>${r.Total}</td>
+    //   </tr>`;
+    //   });
+
+    //   document.getElementById("modalTitle").innerText =
+    //     type + " Track Details";
+
+    //   document.getElementById("modal").classList.add("active");
+    // }
+
+
+function showTrackCircuitPopup() {
+
+  const data = getFilteredTrackData();
+  if (!selectedTrackType) return;
+
+  // 1️⃣ Filter by Track Type
+  let filtered = data.filter(r => {
+    const field = (r.Field || "").trim();
+    return field.startsWith(selectedTrackType);
+  });
+
+  // 2️⃣ Filter by Make (if selected)
+  if (selectedTrackMake) {
+    filtered = filtered.filter(r => {
+      const field = (r.Field || "").trim();
+      let make = field.replace(selectedTrackType, "").trim();
+      make = make.replace(/^[-_() ]+/, "").trim();
+      if (!make) make = "Unknown";
+      return make === selectedTrackMake;
+    });
+  }
+
+  // 3️⃣ Group by Division + Section
+  const grouped = {};
+  let grandTotal = 0;
+
+  filtered.forEach(r => {
+    const division = r.Division || "Unknown";
+    const section = r.Section || "Unknown";
+    const val = +r.Value || 0;
+
+    const key = division + "||" + section;
+
+    if (!grouped[key]) {
+      grouped[key] = {
+        Division: division,
+        Section: section,
+        Population: 0
+      };
+    }
+
+    grouped[key].Population += val;
+    grandTotal += val;
+  });
+
+  // 4️⃣ Modify table header (remove Station column)
+  const header = document.getElementById("popupTable").querySelector("thead tr");
+  
+  header.innerHTML = `
+      <th>Sr No</th>
+      <th>Division</th>
+      <th>Section</th>
+      <th>Population</th>
+  `;
+
+  // 5️⃣ Build table body
+const tbody = document.getElementById("modalBody");
+tbody.innerHTML = "";
+
+// Add rank-table class so existing CSS applies
+document.getElementById("popupTable").classList.add("rank-table");
+
+let sr = 1;
+
+Object.values(grouped)
+  .sort((a, b) => b.Population - a.Population)
+  .forEach((row, index) => {
+
+    const rankClass = `rank-${index + 1}`;
+
+    tbody.innerHTML += `
+      <tr class="${rankClass}">
+        <td>${sr++}</td>
+        <td>${row.Division}</td>
+        <td>${row.Section}</td>
+        <td>${row.Population}</td>
+      </tr>
+    `;
+  });
+
+// 6️⃣ Add TOTAL row
+tbody.innerHTML += `
+  <tr class="total-row">
+      <td colspan="3">Grand Total</td>
+      <td>${grandTotal}</td>
+  </tr>
+`;
+
+  // 7️⃣ Set title
+  document.getElementById("modalTitle").innerText =
+    selectedTrackMake
+      ? `${selectedTrackType} - ${selectedTrackMake}`
+      : `${selectedTrackType} - All Makes`;
+
+  document.getElementById("modal").classList.add("active");
+}
+
+    /* ================= MAIN ================= */
+
+    function updateCharts() {
+      const st = getStations();
+      selectedTrackType = null;
+selectedTrackMake = null;
+
+      /* Installations */
+      const instCounts = {};
+      st.forEach(d => {
+        const key = d.Installation || "Unknown";
+        instCounts[key] = (instCounts[key] || 0) + 1;
+      });
+
+      drawDonutChart(
+        "a_c1",
+        Object.keys(instCounts),
+        Object.values(instCounts),
+        (value, double) => {
+          if (double && value)
+            showInstallationPopup(value, null);
+          else
+            updateInstallationTable(value);
+        }
+      );
+
+
+      // document.getElementById("filterSummary").innerText =
+      //   "Division: " + document.getElementById("a_division").value +
+      //   " | Section: " + document.getElementById("a_section").value;
+
+      updateInstallationTable();
+
+
+      updateAssetPopKPIs();
+
+      /* Track */
+      drawTrackChart();
+
+      /* IPS */
+      drawIPSChart();
+
+      drawDataloggerChart();
+      drawAFDASChart();
+      drawELDChart();
+      drawFASChart();
+
+
+      drawInterlockedChart();
+      drawUFSBIChart();
+      drawELBChart();
+    }
+    // fillDivision();
+    // fillSection();
+
+    /* ================= IPS ENGINE (FINAL CLEAN) ================= */
+
+    function getFilteredIPSData() {
+
+      const src = document.getElementById("ipsSource").value;
+      const div = document.getElementById("a_division").value;
+      const sec = document.getElementById("a_section").value;
+
+      let rows = [];
+
+      function passFilter(d) {
+        if (div !== "All" && d.Division !== div) return false;
+        if (sec !== "All" && d.Section !== sec) return false;
+        return true;
+      }
+
+      function validMake(m) {
+        if (!m) return false;
+        const v = m.toString().trim().toUpperCase();
+        if (v === "" || v === "NA") return false;
+        return true;
+      }
+
+      /* =========================
+         STATION → SUM IPS_Pop
+      ========================== */
+      if (src === "All" || src === "Station") {
+
+        rawData.forEach(d => {
+          if (!passFilter(d)) return;
+
+          let type = (d.IPS || "")
+            .toString()
+            .toUpperCase()
+            .trim();
+
+          if (type !== "IPS" && type !== "MINI IPS") return;
+
+          const val = +d.IPS_Pop || 0;
+          if (val <= 0) return;
+
+          rows.push({
+            Division: d.Division,
+            Section: d.Section,
+            Type: type === "IPS" ? "IPS" : "Mini IPS",
+            Make: d.IPS_Make || "Unknown",
+            Value: val
+          });
+        });
+      }
+
+      /* =========================
+         BLOCK, LC, RH&OC → COUNT
+      ========================== */
+
+      function processCountSheet(sheet) {
+        sheet.forEach(d => {
+          if (!passFilter(d)) return;
+
+          let type = (d.IPS || "")
+            .toString()
+            .toUpperCase()
+            .trim();
+
+          if (type !== "IPS" && type !== "MINI IPS") return;
+          if (!validMake(d.IPS_Make)) return;
+
+          rows.push({
+            Division: d.Division,
+            Section: d.Section,
+            Type: type === "IPS" ? "IPS" : "Mini IPS",
+            Make: d.IPS_Make,
+            Value: 1   // count only
+          });
+        });
+      }
+
+      if (src === "All" || src === "Block Section")
+        processCountSheet(blockData);
+
+      if (src === "All" || src === "LC Gates")
+        processCountSheet(lcData);
+
+      if (src === "All" || src === "RH & OC")
+        processCountSheet(rhocData);
+
+      return rows;
+    }
+
+    function drawIPSChart() {
+
+      const data = getFilteredIPSData();
+      const totals = {};
+
+      data.forEach(r => {
+        totals[r.Type] = (totals[r.Type] || 0) + r.Value;
+      });
+
+      drawDonutChart(
+        "a_c3",
+        Object.keys(totals),
+        Object.values(totals),
+        (value, double) => {
+          if (double && value)
+            showIPSPopup(value);
+          else
+            updateIPSTable(value);
+        }
+      );
+
+      updateIPSTable();
+    }
+
+    function updateIPSTable(type) {
+
+      const data = getFilteredIPSData();
+      const body = document.getElementById("table_c3");
+      body.innerHTML = "";
+
+      let grouped = {};
+
+      /* LEVEL-1 */
+      if (!type) {
+
+        data.forEach(r => {
+          grouped[r.Type] = (grouped[r.Type] || 0) + r.Value;
+        });
+
+      } else {
+
+        /* LEVEL-2 */
+        data.forEach(r => {
+          if (r.Type !== type) return;
+          grouped[r.Make] = (grouped[r.Make] || 0) + r.Value;
+        });
+
+      }
+
+      // Convert to array and sort DESC (important for heatmap)
+      let sorted = Object.entries(grouped)
+        .sort((a, b) => b[1] - a[1]);
+
+      let grand = 0;
+
+      sorted.forEach(([label, value], index) => {
+
+        grand += value;
+
+        body.innerHTML += `
+      <tr class="rank-${index + 1}"
+          onclick="${!type ? `updateIPSTable('${label}')`
+            : `showIPSPopup('${type}','${label}')`}">
+        <td>${index + 1}</td>
+        <td>${label}</td>
+        <td>${value}</td>
+      </tr>`;
+      });
+
+      // Grand Total (no heatmap class)
+      body.innerHTML += `
+    <tr class="total-row">
+      <td colspan="2">Grand Total</td>
+      <td>${grand}</td>
+    </tr>`;
+    }
+
+
+    function showIPSPopup(type, make) {
+
+      const modalBox = document.querySelector(".modal-box");
+
+      let data = getFilteredIPSData();
+
+      if (type)
+        data = data.filter(r => r.Type === type);
+
+      if (make)
+        data = data.filter(r => r.Make === make);
+
+      /* =========================
+         GROUP BY DIVISION
+      ========================== */
+      const grouped = {};
+      const makesSet = new Set();
+
+      data.forEach(r => {
+        const key = r.Division;
+
+        if (!grouped[key]) {
+          grouped[key] = {
+            Division: r.Division,
+            Makes: {},
+            Total: 0
+          };
+        }
+
+        if (!grouped[key].Makes[r.Make])
+          grouped[key].Makes[r.Make] = 0;
+
+        grouped[key].Makes[r.Make] += r.Value;
+        grouped[key].Total += r.Value;
+
+        makesSet.add(r.Make);
+      });
+
+      const makes = [...makesSet].sort();
+
+      /* =========================
+         BUILD HEADER
+      ========================== */
+      let headerHTML = `
+    <tr>
+      <th>S No</th>
+      <th>Division</th>`;
+
+      makes.forEach(m => {
+        headerHTML += `<th>${m}</th>`;
+      });
+
+      /* show total column only when NOT make-click */
+      if (!make) {
+        headerHTML += `<th>Total Population</th>`;
+      }
+
+      headerHTML += `</tr>`;
+      modalBox.querySelector("thead").innerHTML = headerHTML;
+
+      /* =========================
+         SORT
+      ========================== */
+      const sorted = Object.values(grouped)
+        .sort((a, b) => a.Division.localeCompare(b.Division));
+
+      const body = document.getElementById("modalBody");
+      body.innerHTML = "";
+
+      let i = 1;
+      let grandTotal = 0;
+
+      /* column totals */
+      const columnTotals = {};
+      makes.forEach(m => columnTotals[m] = 0);
+
+      sorted.forEach(row => {
+        let tr = `
+      <tr>
+        <td>${i++}</td>
+        <td>${row.Division}</td>`;
+
+        makes.forEach(m => {
+          const val = row.Makes[m] || 0;
+          tr += `<td>${val}</td>`;
+          columnTotals[m] += val;
+        });
+
+        if (!make) {
+          tr += `<td>${row.Total}</td>`;
+          grandTotal += row.Total;
+        }
+
+        tr += `</tr>`;
+        body.innerHTML += tr;
+      });
+
+      /* =========================
+         GRAND TOTAL ROW
+      ========================== */
+      let totalRow = `
+    <tr class="total-row">
+      <td colspan="2">Grand Total</td>`;
+
+      makes.forEach(m => {
+        totalRow += `<td>${columnTotals[m]}</td>`;
+      });
+
+      if (!make) {
+        totalRow += `<td>${grandTotal}</td>`;
+      }
+
+      totalRow += `</tr>`;
+
+      body.innerHTML += totalRow;
+
+      document.getElementById("modalTitle").innerText =
+        (make ? make + " Details" : (type || "IPS") + " Details");
+
+      document.getElementById("modal").classList.add("active");
+    }
+
+    /* ================= ASSET ENGINE WITH SOURCE (FINAL) ================= */
+
+    /* ---------- DATALOGGER ---------- */
+
+    function getDataloggerData() {
+
+      const src = document.getElementById("dlSource").value;
+      const div = document.getElementById("a_division").value;
+      const sec = document.getElementById("a_section").value;
+
+      const counts = { Datalogger: 0, RTU: 0 };
+
+      function pass(d) {
+        if (div !== "All" && d.Division !== div) return false;
+        if (sec !== "All" && d.Section !== sec) return false;
+        return true;
+      }
+
+      function process(data, sourceName) {
+        if (src !== "All" && src !== sourceName) return;
+
+        data.forEach(d => {
+          if (!pass(d)) return;
+
+          const val = (d.Datalogger || "").toUpperCase().trim();
+
+          if (val === "DATALOGGER") counts.Datalogger++;
+          if (val === "RTU") counts.RTU++;
+        });
+      }
+
+      process(rawData, "Station");
+      if (typeof blockData !== "undefined") process(blockData, "Block Section");
+      if (typeof lcData !== "undefined") process(lcData, "LC Gates");
+      if (typeof rhocData !== "undefined") process(rhocData, "RH & OC");
+
+      return counts;
+    }
+
+    function drawDataloggerChart() {
+
+      const totals = getDataloggerData();
+
+      drawDonutChart(
+        "a_c4",
+        Object.keys(totals),
+        Object.values(totals),
+        (value, double) => {
+          if (double && value)
+            showAssetPopup("Datalogger", value);
+        }
+      );
+    }
+
+
+    /* ---------- AFDAS / ELD / FAS (YES based) ---------- */
+
+    function getYesAssetData(assetName, dropdownId) {
+
+      const src = document.getElementById(dropdownId).value;
+      const div = document.getElementById("a_division").value;
+      const sec = document.getElementById("a_section").value;
+
+      const counts = {};
+
+      function pass(d) {
+        if (div !== "All" && d.Division !== div) return false;
+        if (sec !== "All" && d.Section !== sec) return false;
+        return true;
+      }
+
+      function process(data, sourceName) {
+        if (src !== "All" && src !== sourceName) return;
+
+        data.forEach(d => {
+          if (!pass(d)) return;
+
+          if ((d[assetName] || "").toUpperCase() !== "YES") return;
+
+          const make = d[assetName + "_Make"] || "Unknown";
+          counts[make] = (counts[make] || 0) + 1;
+        });
+      }
+
+      process(rawData, "Station");
+      if (typeof blockData !== "undefined") process(blockData, "Block Section");
+      if (typeof lcData !== "undefined") process(lcData, "LC Gates");
+      if (typeof rhocData !== "undefined") process(rhocData, "RH & OC");
+
+      return counts;
+    }
+
+    function drawAFDASChart() {
+      const totals = getYesAssetData("AFDAS", "afdasSource");
+
+      drawDonutChart("a_c5",
+        Object.keys(totals),
+        Object.values(totals),
+        (value, double) => {
+          if (double && value)
+            showAssetPopup("AFDAS", value);
+        }
+      );
+    }
+
+    function drawELDChart() {
+      const totals = getYesAssetData("ELD", "eldSource");
+
+      drawDonutChart("a_c6",
+        Object.keys(totals),
+        Object.values(totals),
+        (value, double) => {
+          if (double && value)
+            showAssetPopup("ELD", value);
+        }
+      );
+    }
+
+    function drawFASChart() {
+      const totals = getYesAssetData("FAS", "fasSource");
+
+      drawDonutChart("a_c7",
+        Object.keys(totals),
+        Object.values(totals),
+        (value, double) => {
+          if (double && value)
+            showAssetPopup("FAS", value);
+        }
+      );
+    }
+
+
+    /* ---------- COMMON POPUP (FOR ALL 4) ---------- */
+
+    function showAssetPopup(assetType, selectedValue) {
+
+      const div = document.getElementById("a_division").value;
+      const sec = document.getElementById("a_section").value;
+
+      const modalBox = document.querySelector(".modal-box");
+
+      modalBox.querySelector("thead").innerHTML = `
+    <tr>
+      <th>S No</th>
+      <th>Division</th>
+      <th>Population</th>
+    </tr>`;
+
+      const body = document.getElementById("modalBody");
+      body.innerHTML = "";
+
+      const grouped = {};
+
+      function pass(d) {
+        if (div !== "All" && d.Division !== div) return false;
+        if (sec !== "All" && d.Section !== sec) return false;
+        return true;
+      }
+
+      function process(data, sourceName) {
+
+        data.forEach(d => {
+          if (!pass(d)) return;
+
+          // DATALOGGER
+          if (assetType === "Datalogger") {
+            const val = (d.Datalogger || "").toUpperCase().trim();
+            if (val === selectedValue.toUpperCase()) {
+              grouped[d.Division] = (grouped[d.Division] || 0) + 1;
+            }
+          }
+
+          // YES BASED ASSETS
+          if (assetType !== "Datalogger") {
+            if ((d[assetType] || "").toUpperCase() !== "YES") return;
+
+            const make = d[assetType + "_Make"] || "Unknown";
+
+            if (make === selectedValue) {
+              grouped[d.Division] = (grouped[d.Division] || 0) + 1;
+            }
+          }
+
+        });
+      }
+
+      process(rawData, "Station");
+      if (typeof blockData !== "undefined") process(blockData, "Block Section");
+      if (typeof lcData !== "undefined") process(lcData, "LC Gates");
+      if (typeof rhocData !== "undefined") process(rhocData, "RH & OC");
+
+      const sorted = Object.entries(grouped)
+        .sort((a, b) => b[1] - a[1]);
+
+      let i = 1, grand = 0;
+
+      sorted.forEach(([division, val]) => {
+        grand += val;
+        body.innerHTML += `
+      <tr>
+        <td>${i++}</td>
+        <td>${division}</td>
+        <td>${val}</td>
+      </tr>`;
+      });
+
+      body.innerHTML += `
+    <tr class="total-row">
+      <td colspan="2">Grand Total</td>
+      <td>${grand}</td>
+    </tr>`;
+
+      document.getElementById("modalTitle").innerText =
+        assetType + " - " + selectedValue + " Details";
+
+      document.getElementById("modal").classList.add("active");
+    }
+    drawDataloggerChart();
+    drawAFDASChart();
+    drawELDChart();
+    drawFASChart();
+
+    function getInterlockedPointData() {
+
+      const div = document.getElementById("a_division").value;
+      const sec = document.getElementById("a_section").value;
+
+      const totals = {
+        IRS: 0,
+        Siemens: 0,
+        TWS: 0,
+        Mech: 0
+      };
+
+      rawData.forEach(d => {
+
+        if (div !== "All" && d.Division !== div) return;
+        if (sec !== "All" && d.Section !== sec) return;
+
+        totals.IRS += +d.Point_IRS || 0;
+        totals.Siemens += +d.Point_Siemens || 0;
+        totals.TWS += +d.Point_TWS || 0;
+        totals.Mech += +d.Point_Mech || 0;
+
+      });
+
+      return totals;
+    }
+
+    function drawInterlockedChart() {
+
+      const totals = getInterlockedPointData();
+
+      drawDonutChart(
+        "a_c8",
+        Object.keys(totals),
+        Object.values(totals),
+        (value, double) => {
+          if (double && value)
+            showDivisionGroupedPopup("Interlocked Points", value);
+        }
+      );
+    }
+
+
+
+    function getUFSBIData() {
+
+      const div = document.getElementById("a_division").value;
+      const sec = document.getElementById("a_section").value;
+
+      const counts = {};
+
+      if (typeof blockData === "undefined") return counts;
+
+      blockData.forEach(d => {
+
+        if (div !== "All" && d.Division !== div) return;
+        if (sec !== "All" && d.Section !== sec) return;
+
+        const instrument = (d.Block_Instrument || "").trim().toUpperCase();
+
+        if (instrument === "UFSBI") {
+
+          const make = (d.Block_Make || "Unknown").trim();
+          counts[make] = (counts[make] || 0) + 1;
+        }
+
+      });
+
+      return counts;
+    }
+
+    function drawUFSBIChart() {
+
+      const totals = getUFSBIData();
+
+      drawDonutChart(
+        "a_c9",
+        Object.keys(totals),
+        Object.values(totals),
+        (value, double) => {
+          if (double && value)
+            showDivisionGroupedPopup("UFSBI", value);
+        }
+      );
+    }
+
+
+    function getELBData() {
+
+      const div = document.getElementById("a_division").value;
+      const sec = document.getElementById("a_section").value;
+
+      const totals = {};
+
+      if (typeof lcData === "undefined") return totals;
+
+      lcData.forEach(d => {
+
+        if (div !== "All" && d.Division !== div) return;
+        if (sec !== "All" && d.Section !== sec) return;
+
+        if ((d.Barrier || "").toUpperCase() !== "ELB") return;
+
+        const make = d.Barrier_Make || "Unknown";
+        totals[make] = (totals[make] || 0) + 1;
+
+      });
+
+      return totals;
+    }
+
+    function drawELBChart() {
+
+      const totals = getELBData();
+
+      drawDonutChart(
+        "a_c10",
+        Object.keys(totals),
+        Object.values(totals),
+        (value, double) => {
+          if (double && value)
+            showDivisionGroupedPopup("ELB", value);
+        }
+      );
+    }
+
+    function showDivisionGroupedPopup(assetType, selectedValue) {
+
+      const div = document.getElementById("a_division").value;
+      const sec = document.getElementById("a_section").value;
+
+      const grouped = {};
+
+      function pass(d) {
+        if (div !== "All" && d.Division !== div) return false;
+        if (sec !== "All" && d.Section !== sec) return false;
+        return true;
+      }
+
+      function processStation() {
+        rawData.forEach(d => {
+          if (!pass(d)) return;
+
+          if (assetType === "Interlocked Points") {
+            grouped[d.Division] = (grouped[d.Division] || 0) + (+d["Point_" + selectedValue] || 0);
+          }
+        });
+      }
+
+      function processBlock() {
+        if (typeof blockData === "undefined") return;
+
+        blockData.forEach(d => {
+          if (!pass(d)) return;
+
+          if (assetType === "UFSBI") {
+            if ((d.Block_Instrument || "").toUpperCase() === "UFSBI"
+              && (d.Block_Make || "") === selectedValue) {
+              grouped[d.Division] = (grouped[d.Division] || 0) + 1;
+            }
+          }
+        });
+      }
+
+      function processLC() {
+        if (typeof lcData === "undefined") return;
+
+        lcData.forEach(d => {
+          if (!pass(d)) return;
+
+          if (assetType === "ELB") {
+            if ((d.Barrier || "").toUpperCase() === "ELB"
+              && (d.Barrier_Make || "") === selectedValue) {
+              grouped[d.Division] = (grouped[d.Division] || 0) + 1;
+            }
+          }
+        });
+      }
+
+      processStation();
+      processBlock();
+      processLC();
+
+      const sorted = Object.entries(grouped)
+        .sort((a, b) => b[1] - a[1]);
+
+      const body = document.getElementById("modalBody");
+      body.innerHTML = "";
+
+      let i = 1, grand = 0;
+
+      sorted.forEach(([division, val]) => {
+        grand += val;
+        body.innerHTML += `
+      <tr>
+        <td>${i++}</td>
+        <td>${division}</td>
+        <td>${val}</td>
+      </tr>`;
+      });
+
+      body.innerHTML += `
+    <tr class="total-row">
+      <td colspan="2">Grand Total</td>
+      <td>${grand}</td>
+    </tr>`;
+
+      document.querySelector(".modal-box thead").innerHTML = `
+    <tr>
+      <th>S No</th>
+      <th>Division</th>
+      <th>Population</th>
+    </tr>`;
+
+      document.getElementById("modalTitle").innerText =
+        assetType + " - " + selectedValue;
+
+      document.getElementById("modal").classList.add("active");
+    }
+  </script>
+</body>
+
+</html>
